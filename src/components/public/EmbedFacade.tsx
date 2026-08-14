@@ -46,6 +46,7 @@ export function EmbedFacade({
           src={src}
           title={title}
           loading="lazy"
+          referrerPolicy="strict-origin-when-cross-origin"
           allow="autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write"
           allowFullScreen
           style={{ width: "100%", height: "100%", border: 0, display: "block" }}

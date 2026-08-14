@@ -24,6 +24,10 @@
 .DS_Store
 *.pem
 
+# database exports (contain credentials/hashes)
+sketchy_bio_dump.sql
+sketchy_bio_export.tar.gz
+
 # debug
 npm-debug.log*
 yarn-debug.log*
