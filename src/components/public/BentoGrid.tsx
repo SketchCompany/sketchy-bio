@@ -173,7 +173,7 @@ function EmbedTile({ t }: { t: BentoGridItem }) {
     return <LinkTile t={t} href={href} iconName={icon} />;
   }
   return (
-    <div className="sk-tile sk-embed" style={{ ...spanStyle(t), padding: 0 }}>
+    <div className="sk-tile sk-embed" style={spanStyle(t)}>
       <EmbedFacade
         src={src}
         title={t.title}

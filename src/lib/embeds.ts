@@ -110,12 +110,17 @@ export function detectType(input: string): TileType {
  *   closest one and scale the iframe so it exactly covers the tile.
  * - "fixed": a pasted iframe with a fixed pixel size; scale to fit that box.
  */
+// radius: corner radius the player draws on its own card; the tile over-scans it.
+// edge: width (native px) of a border the player draws around itself; it is clipped off.
 export type EmbedFit =
   | { mode: "fill" }
   // minWidth: below this native width the player's layout gets cramped, so
   // never scale up so far that the iframe would be narrower than that.
-  | { mode: "snap"; heights: number[]; minWidth?: number }
-  | { mode: "fixed"; w: number; h: number };
+  // bg: the player's own flat background. When set, a player that can't cover
+  // the tile without cramping is centred and the tile is painted in this colour,
+  // so the gap reads as part of the player instead of a band.
+  | { mode: "snap"; heights: number[]; minWidth?: number; radius?: number; edge?: number; bg?: string }
+  | { mode: "fixed"; w: number; h: number; radius?: number; edge?: number };
 
 export function embedFit(
   type: TileType,
@@ -124,20 +129,22 @@ export function embedFit(
 ): EmbedFit {
   if (type === "SPOTIFY" || /open\.spotify\.com\/embed\//.test(src)) {
     // Spotify's player switches between a compact (152) and full (352) layout.
-    return { mode: "snap", heights: [152, 352] };
+    return { mode: "snap", heights: [152, 352], radius: 12 };
   }
   if (type === "APPLE_MUSIC" || /embed\.music\.apple\.com/.test(src)) {
     // Single song ≈ 175, album/playlist ≈ 450.
-    return { mode: "snap", heights: [175, 450] };
+    return { mode: "snap", heights: [175, 450], radius: 12 };
   }
   if (/bandcamp\.com\/EmbeddedPlayer/i.test(src)) {
     // Slim player (artwork small/none, no track list) is 120px; the big artwork
     // card is 470px tall at 350px wide.
-    if (/size=small/i.test(src)) return { mode: "snap", heights: [42] };
+    // Bandcamp paints its player in `bgcol` (white unless set), framed by a 1px border.
+    const bg = `#${/[?&/]bgcol=([0-9a-f]{6})/i.exec(src)?.[1] ?? "ffffff"}`;
+    if (/size=small/i.test(src)) return { mode: "snap", heights: [42], edge: 1, bg };
     if (/artwork=(small|none)/i.test(src) && !/tracklist=true/i.test(src)) {
-      return { mode: "snap", heights: [120], minWidth: 300 };
+      return { mode: "snap", heights: [120], minWidth: 300, edge: 1, bg };
     }
-    return { mode: "fixed", w: 350, h: 470 };
+    return { mode: "fixed", w: 350, h: 470, edge: 1 };
   }
   if (type === "EMBED" && native) return { mode: "fixed", w: native.w, h: native.h };
   // YouTube, SoundCloud (visual) and unknown embeds are fluid.

@@ -208,6 +208,7 @@
 .sk-grid { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: minmax(166px, auto);
   gap: 14px; grid-auto-flow: row dense; }
 .sk-tile { position: relative; border: 1px solid var(--sk-hair); background: var(--sk-surface);
+  /* radius: keep TILE_RADIUS in EmbedFacade.tsx in sync */
   border-radius: 8px; padding: 17px; overflow: hidden; text-decoration: none; color: inherit;
   display: flex; flex-direction: column; justify-content: space-between;
   grid-column: span min(var(--sw, 1), 4); grid-row: span var(--sh, 1);
@@ -326,7 +327,7 @@ a.sk-video:hover .sk-vplay { transform: scale(1.1); }
   color: var(--sk-faint); }
 
 /* embeds: the player covers the tile; no inner gap or background band */
-.sk-embed { background: var(--sk-surface); }
+.sk-embed { background: var(--sk-surface); padding: 0; }
 
 /* skeleton for lazy embeds */
 .sk-skel { position: absolute; inset: 0; background:

@@ -5,48 +5,58 @@ import { Icon } from "./Icon";
 import type { EmbedFit } from "@/lib/embeds";
 
 // How far a player may be shrunk/enlarged to cover its tile before text gets silly.
+// Covering wins over MAX_SCALE (a band is worse than slightly big text), except for
+// players with a known flat background (`fit.bg`), which are centred on that colour.
 const MIN_SCALE = 0.7;
 const MAX_SCALE = 1.5;
+// Must match `.sk-tile { border-radius }` in globals.css.
+const TILE_RADIUS = 8;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /**
- * Size the iframe so it covers the W×H tile exactly. Fixed-layout players are
- * laid out at (close to) their native size and scaled with a transform, so
- * there is never a band of empty player background inside the tile.
+ * Size the iframe so it covers the W×H tile completely. Fixed-layout players are
+ * laid out at (close to) their native size and scaled with a transform, so there
+ * is never a band of empty player background inside the tile. Players that draw
+ * their own rounded card (Spotify, Apple Music) are over-scanned by a few pixels
+ * so their corners fall outside the tile's clip: the tile alone owns border and
+ * rounding.
  */
 function fitStyle(fit: EmbedFit, W: number, H: number): CSSProperties {
   const fill: CSSProperties = { width: "100%", height: "100%" };
   if (fit.mode === "fill" || !W || !H) return fill;
+  // Push the player's own rounded corners / border outside the tile's clip.
+  const bleed =
+    (fit.radius ? Math.max(0, fit.radius - TILE_RADIUS) + 1 : 0) + Math.ceil((fit.edge ?? 0) * MAX_SCALE);
+  const clip = fit.edge ? `inset(${fit.edge}px)` : undefined;
+  const bw = W + 2 * bleed;
+  const bh = H + 2 * bleed;
+  const base: CSSProperties = {
+    position: "absolute",
+    left: -bleed,
+    top: -bleed,
+    transformOrigin: "0 0",
+    clipPath: clip,
+  };
   if (fit.mode === "snap") {
     // Native height whose ratio to the tile height is closest to 1.
     const s = fit.heights.reduce((best, h) =>
-      Math.abs(Math.log(H / h)) < Math.abs(Math.log(H / best)) ? h : best,
+      Math.abs(Math.log(bh / h)) < Math.abs(Math.log(bh / best)) ? h : best,
     );
-    const byHeight = H / s;
-    const scale = clamp(fit.minWidth ? Math.min(byHeight, W / fit.minWidth) : byHeight, MIN_SCALE, MAX_SCALE);
-    // Keep the iframe at exactly the player's native height: anything taller is
-    // painted by the provider's own page background. If the scaled player is
-    // shorter than the tile, centre it and let the tile surface show around it.
-    const top = Math.max(0, (H - s * scale) / 2);
-    return {
-      position: "absolute",
-      left: 0,
-      top,
-      width: W / scale,
-      height: s,
-      transform: `scale(${scale})`,
-      transformOrigin: "0 0",
-    };
+    const byHeight = bh / s;
+    const preferred = clamp(fit.minWidth ? Math.min(byHeight, bw / fit.minWidth) : byHeight, MIN_SCALE, MAX_SCALE);
+    // The iframe stays at the player's native height: anything taller would be
+    // painted by the provider's own page background. Without a known player
+    // background, cover the tile; with one, keep the comfortable scale and let
+    // the wrapper paint that colour around the centred player.
+    const scale = fit.bg ? preferred : Math.max(preferred, byHeight);
+    const top = fit.bg ? Math.max(0, (bh - s * scale) / 2) - bleed : -bleed;
+    return { ...base, top, width: bw / scale, height: s, transform: `scale(${scale})` };
   }
   // Fixed box: scale so the native box covers the tile.
-  const scale = clamp(Math.max(W / fit.w, H / fit.h), MIN_SCALE, MAX_SCALE);
-  if (Math.abs(scale - 1) < 0.01) return fill;
-  return {
-    width: W / scale,
-    height: H / scale,
-    transform: `scale(${scale})`,
-    transformOrigin: "0 0",
-  };
+  const cover = Math.max(bw / fit.w, bh / fit.h);
+  const scale = Math.max(cover, MIN_SCALE);
+  if (!bleed && Math.abs(scale - 1) < 0.01) return fill;
+  return { ...base, width: bw / scale, height: bh / scale, transform: `scale(${scale})` };
 }
 
 /**
@@ -101,7 +111,18 @@ export function EmbedFacade({
   }, [show]);
 
   return (
-    <div ref={ref} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+    <div
+      ref={ref}
+      // borderRadius + isolation: Safari otherwise leaks a transformed iframe past the rounded clip.
+      style={{
+        position: "absolute",
+        inset: 0,
+        overflow: "hidden",
+        borderRadius: "inherit",
+        isolation: "isolate",
+        background: show && fit.mode === "snap" ? fit.bg : undefined,
+      }}
+    >
       {show ? (
         <iframe
           src={src}
