@@ -1,56 +1,90 @@
 # Deploying Sketchy to the Raspberry Pi
 
-Runs as a Node process under PM2, behind Nginx, at `sketchy.sketch-company.de`.
+Runs as a Node process under PM2 on `127.0.0.1:3008`, exposed through a **Cloudflare Tunnel**
+at `sketchy.sketch-company.de`.
+
+> Nginx is no longer involved. Since 25 Jul 2026 `cloudflared` connects straight to the local
+> port and Cloudflare terminates TLS — `nginx` and `certbot.timer` are inactive and disabled.
+> Ingress rules live in the Cloudflare dashboard, deliberately not in a local `config.yml`.
+
+## ⚠️ Never run `npm run db:seed` on this server
+
+`prisma/seed.mts` calls `profile.deleteMany()` and `bentoGridItem.deleteMany()`, then recreates
+placeholder demo tiles and overwrites the admin password hash. It is a first-install-only script
+for an empty database and will destroy live content here.
 
 ## One-time setup on the Pi
 
-1. Install Node 20+ (or newer), PostgreSQL, Nginx and PM2 (`npm i -g pm2`).
+1. Install Node 20+, PostgreSQL and PM2 (`npm i -g pm2`).
 2. Create the database and role:
    ```sh
    sudo -u postgres createuser sketchy --pwprompt
    sudo -u postgres createdb sketchy_bio -O sketchy
    ```
-3. Create the uploads directory that Nginx serves:
-   ```sh
-   sudo mkdir -p /var/www/sketchy/uploads
-   sudo chown "$USER":"$USER" /var/www/sketchy/uploads
-   ```
-4. Clone the repo, then `cp .env.example .env` and fill it in:
-   - `DATABASE_URL` with the password you set
+3. Clone the repo, then `cp .env.example .env` and fill it in. Required keys:
+   - `DATABASE_URL` with the password you set, including `connection_limit=5`
    - `AUTH_SECRET` from `openssl rand -base64 32`
    - a real `ADMIN_PASSWORD`
-   - `UPLOAD_DIR="/var/www/sketchy/uploads"`
-5. Nginx: copy `nginx.conf.example` to `/etc/nginx/sites-available/sketchy`, symlink it into
-   `sites-enabled`, run `sudo nginx -t && sudo systemctl reload nginx`, then add TLS with
-   `sudo certbot --nginx -d sketchy.sketch-company.de`.
+   - `UPLOAD_DIR="public/uploads"`
+4. Add the hostname as a route in the Cloudflare Tunnel dashboard, pointing at
+   `http://127.0.0.1:3008`.
 
 ## Build and run
 
 ```sh
 npm ci                 # install deps
 npm run db:deploy      # apply migrations
-npm run db:seed        # first time only — creates the admin + starter content
-npm run build:pi       # production build + copies static/public into .next/standalone
+npm run build          # production build; the postbuild hook completes the standalone bundle
 pm2 start ecosystem.config.js
-pm2 save               # persist across reboots (also run `pm2 startup` once)
+pm2 save               # persist across reboots (boot unit: pm2-sketchy.service)
 ```
 
-The app now listens on `127.0.0.1:3000`; Nginx serves it publicly.
+`build:pi` is just an alias for `build`. The `postbuild` hook runs
+`scripts/copy-standalone.mjs`, which copies `.next/static` and `public/` into
+`.next/standalone/` — Next's `output: "standalone"` omits them, and without this every
+`/_next/static/*` request 404s.
 
 ## Updating after a change
 
 ```sh
-git pull
-npm ci
-npm run db:deploy
-npm run build:pi
-pm2 reload sketchy-bio
+sudo -u sketchy git pull        # run everything as sketchy, never as root
+sudo -u sketchy npm ci
+sudo -u sketchy npm run db:deploy
+sudo -u sketchy npm run build
+sudo -u sketchy pm2 reload sketchy-bio
 ```
+
+Root-owned files in `.git` or `node_modules` break the next deploy; as root, bare `git` also
+fails with "dubious ownership". If it happens anyway:
+`sudo chown -R sketchy:sketchy /var/www/html/sketchy`.
+
+Verify afterwards: `curl -sI http://127.0.0.1:3008/` → 200, and `.next/BUILD_ID` matches
+`.next/standalone/.next/BUILD_ID` (proves the postbuild copy ran).
+
+## Server maintenance
+
+A systemd timer keeps the host itself in shape — it is not part of this app, but it will
+restart the Pi:
+
+| | |
+|---|---|
+| Script | `/usr/local/sbin/server-maintenance.sh` |
+| Timer | `server-maintenance.timer`, daily 04:00 (+ up to 15 min jitter) |
+| Log | `/var/log/server-maintenance.log` (logrotate: weekly, 8 kept) |
+| Dry run | `sudo /usr/local/sbin/server-maintenance.sh --dry-run` |
+| Skip reboot | `sudo /usr/local/sbin/server-maintenance.sh --no-reboot` |
+
+It installs security updates via `unattended-upgrades`, cleans caches, then checks that every
+PM2 app is `online` and that PostgreSQL, cloudflared, supervisor and pm2-sketchy are `active`.
+It reboots **only** if the kernel asks for it, the health check passed, and the time is between
+04:00 and 05:00. A failed health check aborts the reboot and exits non-zero.
 
 ## Notes
 
-- Admin lives at `/admin` (login at `/admin/login`). Change the password by re-seeding with a
-  new `ADMIN_PASSWORD`, or add a change-password step later.
-- Uploads persist in `/var/www/sketchy/uploads`, outside the app, so rebuilds don't touch them.
+- Admin lives at `/admin` (login at `/admin/login`).
+- Uploads live at `public/uploads/` **inside the repo** (git-ignored) — not at
+  `/var/www/sketchy/uploads`, which does not exist. They survive `git pull` but would be lost
+  by `git clean -fdx` or a re-clone. Back them up before any destructive git operation.
 - `output: "standalone"` keeps the deployed bundle and memory footprint small for the Pi.
-- Prisma uses a single pooled client; `connection_limit=5` in `DATABASE_URL` keeps Postgres calm.
+- Prisma uses a single pooled client; `connection_limit=5` in `DATABASE_URL` keeps Postgres calm
+  (the server runs `max_connections = 40`).
