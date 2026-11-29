@@ -8,6 +8,11 @@ export const tileStyleSchema = z.object({
   size: z.enum(["sm", "md", "lg", "xl"]).optional(),
   align: z.enum(["left", "center", "right"]).optional(),
   color: hex.optional(),
+  // Embed tiles: result of the server's frame check, and a manual "show as link" override.
+  embed: z.enum(["ok", "blocked", "unknown"]).optional(),
+  asLink: z.boolean().optional(),
+  // Native pixel size taken from a pasted <iframe width height> snippet.
+  native: z.object({ w: z.number().int().min(40).max(4000), h: z.number().int().min(40).max(4000) }).optional(),
 });
 
 export type TileStyle = z.infer<typeof tileStyleSchema>;

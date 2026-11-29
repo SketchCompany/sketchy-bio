@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { UploadField } from "./UploadField";
-import { detectType, extractIframeSrc } from "@/lib/embeds";
+import { detectType, extractIframeSrc, iframeNativeSize } from "@/lib/embeds";
 import { createTile, updateTile } from "@/lib/actions";
 import { resolveTileStyle, SIZE_LABELS, type TileStyle } from "@/lib/tile-style";
 
@@ -50,6 +50,7 @@ function fromTile(t: BentoGridItem): Draft {
 }
 
 const NEEDS_URL = new Set(["LINK", "SPOTIFY", "APPLE_MUSIC", "SOUNDCLOUD", "YOUTUBE", "EMBED", "VIDEO"]);
+const EMBED_KINDS = new Set(["SPOTIFY", "APPLE_MUSIC", "SOUNDCLOUD", "YOUTUBE", "EMBED"]);
 const NEEDS_MEDIA = new Set(["IMAGE", "VIDEO"]);
 const NEEDS_TEXT = new Set(["TEXT", "HEADER"]);
 
@@ -81,14 +82,28 @@ export function TileDialog({
         content: draft.content || null,
         mediaUrl: draft.mediaUrl,
         tag: draft.tag.trim() || null,
-        style: draft.style,
+        style:
+          draft.type === "EMBED"
+            ? { ...draft.style, native: iframeNativeSize(draft.url) ?? draft.style.native }
+            : draft.style,
         w: draft.w,
         h: draft.h,
         isActive: draft.isActive,
       };
-      if (tile) await updateTile(tile.id, payload);
-      else await createTile(payload);
+      const { frame } = tile ? await updateTile(tile.id, payload) : await createTile(payload);
       toast.success(tile ? "Tile updated" : "Tile created");
+      if (frame === "blocked") {
+        toast.warning("This site doesn't allow embedding", {
+          description:
+            "It's shown as a link card instead. Get the embed code from the platform's share dialog, or make the project public.",
+          duration: 9000,
+        });
+      } else if (frame === "unknown" && !draft.style.asLink) {
+        toast.message("Couldn't verify the embed", {
+          description: "If the tile stays empty on the page, turn on “Show as link card”.",
+          duration: 7000,
+        });
+      }
       onOpenChange(false);
       onSaved();
     } catch (e) {
@@ -278,6 +293,22 @@ export function TileDialog({
               </Select>
             </div>
           </div>
+
+          {EMBED_KINDS.has(draft.type) && (
+            <div className="flex items-center justify-between rounded-md border border-border p-3">
+              <div>
+                <Label htmlFor="t-aslink">Show as link card</Label>
+                <p className="text-xs text-muted-foreground">
+                  For sites that refuse to be embedded. Shows a card that opens the page instead.
+                </p>
+              </div>
+              <Switch
+                id="t-aslink"
+                checked={!!draft.style.asLink}
+                onCheckedChange={(v) => set("style", { ...draft.style, asLink: v || undefined })}
+              />
+            </div>
+          )}
 
           <div className="flex items-center justify-between rounded-md border border-border p-3">
             <div>

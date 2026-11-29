@@ -50,15 +50,19 @@ export function extractIframeSrc(input: string): string {
   return (m ? m[1] : input).trim();
 }
 
-/** Pull width/height off a pasted iframe to derive an aspect ratio (if present). */
-export function iframeAspectRatio(input: string): number | null {
-  const w = input.match(/\swidth\s*=\s*["']?(\d+)/i);
-  const h = input.match(/\sheight\s*=\s*["']?(\d+)/i);
-  if (w && h) {
-    const ratio = Number(w[1]) / Number(h[1]);
-    if (Number.isFinite(ratio) && ratio > 0) return ratio;
-  }
-  return null;
+/**
+ * Pull a fixed pixel width/height off a pasted iframe (e.g. width="350" height="470").
+ * Percentages and missing values mean the embed is fluid → null.
+ */
+export function iframeNativeSize(input: string): { w: number; h: number } | null {
+  if (!/<iframe/i.test(input)) return null;
+  const attr = (name: string) => {
+    const m = input.match(new RegExp(`\\s${name}\\s*=\\s*["']?(\\d+)(px)?["'\\s>]`, "i"));
+    return m ? Number(m[1]) : null;
+  };
+  const w = attr("width");
+  const h = attr("height");
+  return w && h && w >= 40 && h >= 40 ? { w, h } : null;
 }
 
 /** Resolve the iframe src for an embed tile from its stored url. */
@@ -73,9 +77,13 @@ export function embedSrc(type: TileType, url: string | null): string | null {
       return appleMusicEmbed(url);
     case "SOUNDCLOUD":
       return soundcloudEmbed(url);
-    case "EMBED":
+    case "EMBED": {
       // Generic: stored value may be a ready src or a full iframe snippet.
-      return extractIframeSrc(url);
+      const src = extractIframeSrc(url);
+      // Known providers pasted as raw embeds get the same treatment as their own type.
+      if (/youtube\.com\/embed\//.test(src)) return src.replace(/^https?:\/\/(www\.)?youtube\.com/, "https://www.youtube-nocookie.com");
+      return src;
+    }
     default:
       return null;
   }
@@ -93,4 +101,45 @@ export function detectType(input: string): TileType {
   if (/\.(gif|png|jpe?g|webp|avif)(\?|$)/i.test(url)) return "IMAGE";
   if (isIframe) return "EMBED";
   return "LINK";
+}
+
+/**
+ * How an embed should be fitted into its tile.
+ * - "fill": the player is fluid, give it the whole tile.
+ * - "snap": the player only lays out well at a few native heights; pick the
+ *   closest one and scale the iframe so it exactly covers the tile.
+ * - "fixed": a pasted iframe with a fixed pixel size; scale to fit that box.
+ */
+export type EmbedFit =
+  | { mode: "fill" }
+  // minWidth: below this native width the player's layout gets cramped, so
+  // never scale up so far that the iframe would be narrower than that.
+  | { mode: "snap"; heights: number[]; minWidth?: number }
+  | { mode: "fixed"; w: number; h: number };
+
+export function embedFit(
+  type: TileType,
+  src: string,
+  native?: { w: number; h: number },
+): EmbedFit {
+  if (type === "SPOTIFY" || /open\.spotify\.com\/embed\//.test(src)) {
+    // Spotify's player switches between a compact (152) and full (352) layout.
+    return { mode: "snap", heights: [152, 352] };
+  }
+  if (type === "APPLE_MUSIC" || /embed\.music\.apple\.com/.test(src)) {
+    // Single song ≈ 175, album/playlist ≈ 450.
+    return { mode: "snap", heights: [175, 450] };
+  }
+  if (/bandcamp\.com\/EmbeddedPlayer/i.test(src)) {
+    // Slim player (artwork small/none, no track list) is 120px; the big artwork
+    // card is 470px tall at 350px wide.
+    if (/size=small/i.test(src)) return { mode: "snap", heights: [42] };
+    if (/artwork=(small|none)/i.test(src) && !/tracklist=true/i.test(src)) {
+      return { mode: "snap", heights: [120], minWidth: 300 };
+    }
+    return { mode: "fixed", w: 350, h: 470 };
+  }
+  if (type === "EMBED" && native) return { mode: "fixed", w: native.w, h: native.h };
+  // YouTube, SoundCloud (visual) and unknown embeds are fluid.
+  return { mode: "fill" };
 }

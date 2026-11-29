@@ -3,7 +3,7 @@ import Image from "next/image";
 import { Icon } from "./Icon";
 import { EmbedFacade } from "./EmbedFacade";
 import { TrackedLink } from "./TrackedLink";
-import { embedSrc } from "@/lib/embeds";
+import { embedFit, embedSrc, extractIframeSrc } from "@/lib/embeds";
 import { resolveTileStyle, tileTextStyle } from "@/lib/tile-style";
 
 const EMBED_TYPES: TileType[] = ["SPOTIFY", "APPLE_MUSIC", "SOUNDCLOUD", "YOUTUBE", "EMBED"];
@@ -43,12 +43,12 @@ function ArrowBtn() {
   );
 }
 
-function LinkTile({ t }: { t: BentoGridItem }) {
-  const icon = linkIcon(t.title, t.url);
+function LinkTile({ t, href, iconName }: { t: BentoGridItem; href?: string; iconName?: string }) {
+  const icon = iconName ?? linkIcon(t.title, t.url);
   return (
     <TrackedLink
       tileId={t.id}
-      href={t.url ?? "#"}
+      href={href ?? t.url ?? "#"}
       className="sk-tile"
       style={spanStyle(t)}
       aria-label={t.title}
@@ -160,13 +160,27 @@ function VideoTile({ t }: { t: BentoGridItem }) {
 function EmbedTile({ t }: { t: BentoGridItem }) {
   const src = embedSrc(t.type, t.url);
   const meta = EMBED_META[t.type] ?? EMBED_META.EMBED;
+  const style = resolveTileStyle(t.style);
   if (!src) {
     // Bad/missing embed url → behave like a normal link.
     return <LinkTile t={t} />;
   }
+  if (style.asLink || style.embed === "blocked") {
+    // The site refuses to be framed → a link card instead of an empty, broken frame.
+    // Frame blocking only applies inside iframes; the URL itself opens fine in a tab.
+    const href = t.url ? extractIframeSrc(t.url) : "#";
+    const icon = t.type === "EMBED" ? linkIcon(t.title, href) : meta.icon;
+    return <LinkTile t={t} href={href} iconName={icon} />;
+  }
   return (
-    <div className="sk-tile" style={{ ...spanStyle(t), padding: 0 }}>
-      <EmbedFacade src={src} title={t.title} kicker={t.tag || `${meta.label} · ${t.title}`} icon={meta.icon} />
+    <div className="sk-tile sk-embed" style={{ ...spanStyle(t), padding: 0 }}>
+      <EmbedFacade
+        src={src}
+        title={t.title}
+        kicker={t.tag || `${meta.label} · ${t.title}`}
+        icon={meta.icon}
+        fit={embedFit(t.type, src, style.native)}
+      />
     </div>
   );
 }

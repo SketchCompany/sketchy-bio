@@ -7,6 +7,8 @@ import { auth } from "@/lib/auth";
 import { themeSchema } from "@/lib/theme";
 import { tileStyleSchema } from "@/lib/tile-style";
 import { tickerSchema } from "@/lib/homepage";
+import { checkFrameable, type FrameStatus } from "@/lib/embed-check";
+import { embedSrc } from "@/lib/embeds";
 
 async function requireAuth() {
   const session = await auth();
@@ -39,9 +41,28 @@ const tileContent = z.object({
   isActive: z.boolean(),
 });
 
+const EMBED_TILE_TYPES = new Set(["SPOTIFY", "APPLE_MUSIC", "SOUNDCLOUD", "YOUTUBE", "EMBED"]);
+
+/**
+ * For embed tiles, ask the remote site whether it may be framed and record the
+ * answer on the tile's style, so the public page can fall back to a link card.
+ */
+async function withFrameCheck<T extends { type?: string; url?: string | null; style?: z.infer<typeof tileStyleSchema> }>(
+  data: T,
+  current?: { type: string; url: string | null; style: unknown },
+): Promise<{ data: T; frame: FrameStatus | null }> {
+  const type = data.type ?? current?.type;
+  const url = data.url !== undefined ? data.url : current?.url ?? null;
+  if (!type || !EMBED_TILE_TYPES.has(type)) return { data, frame: null };
+  const src = embedSrc(type as Parameters<typeof embedSrc>[0], url ?? null);
+  const frame = src ? await checkFrameable(src) : "unknown";
+  const base = data.style ?? tileStyleSchema.safeParse(current?.style ?? {}).data ?? {};
+  return { data: { ...data, style: { ...base, embed: frame } }, frame };
+}
+
 export async function createTile(input: unknown) {
   await requireAuth();
-  const data = tileContent.parse(input);
+  const { data, frame } = await withFrameCheck(tileContent.parse(input));
   const [agg, all] = await Promise.all([
     prisma.bentoGridItem.aggregate({ _max: { order: true } }),
     prisma.bentoGridItem.findMany({ select: { y: true, h: true } }),
@@ -52,14 +73,19 @@ export async function createTile(input: unknown) {
     data: { ...data, x: 0, y: nextY, order: (agg._max.order ?? -1) + 1 },
   });
   revalidate();
-  return tile.id;
+  return { id: tile.id, frame };
 }
 
 export async function updateTile(id: string, input: unknown) {
   await requireAuth();
-  const data = tileContent.partial().parse(input);
+  const current = await prisma.bentoGridItem.findUniqueOrThrow({
+    where: { id },
+    select: { type: true, url: true, style: true },
+  });
+  const { data, frame } = await withFrameCheck(tileContent.partial().parse(input), current);
   await prisma.bentoGridItem.update({ where: { id }, data });
   revalidate();
+  return { frame };
 }
 
 export async function deleteTile(id: string) {
