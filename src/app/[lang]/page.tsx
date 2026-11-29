@@ -1,0 +1,153 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { isLocale, localePath, type Locale } from "@/i18n/config";
+import { getDictionary } from "@/i18n/dictionaries";
+import { pageMetadata } from "@/lib/seo";
+import { getSite } from "@/lib/site";
+import { getHeroQueue, getLabItems, getLatestRelease, getReleases, getVideos, releaseLinks } from "@/lib/music";
+import { resolveHomeSections, type HomeSectionKey } from "@/lib/home-sections";
+import { formatDate } from "@/lib/i18n";
+import { artistLd, discographyLd, videoLd, websiteLd } from "@/lib/structured-data";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { Hero } from "@/components/home/Hero";
+import { Discography } from "@/components/home/Discography";
+import { LabBoard } from "@/components/home/LabBoard";
+import { PlayButton } from "@/components/music/PlayButton";
+import { PlatformLinks } from "@/components/music/PlatformLinks";
+import { Countdown } from "@/components/music/Countdown";
+import { VideoFacade } from "@/components/music/VideoFacade";
+import { streamableQueue, toSummary } from "@/components/music/summary";
+import { SiteFooter } from "@/components/site/SiteFooter";
+import { notFound } from "next/navigation";
+
+export const revalidate = 3600;
+
+export async function generateMetadata({ params }: PageProps<"/[lang]">): Promise<Metadata> {
+  const { lang } = await params;
+  if (!isLocale(lang)) return {};
+  const site = await getSite(lang);
+  const desc = [site.tagline, site.bio].filter(Boolean).join(" – ");
+  const dict = getDictionary(lang);
+  return pageMetadata({ lang, path: "/", absoluteTitle: `${site.name} – ${dict.meta.homeTitle}`, description: desc || undefined, ogType: "profile" });
+}
+
+export default async function HomePage({ params }: PageProps<"/[lang]">) {
+  const { lang: l } = await params;
+  if (!isLocale(l)) notFound();
+  const lang: Locale = l;
+  const dict = getDictionary(lang);
+  const [site, queue, latest, releases, videos, lab] = await Promise.all([
+    getSite(lang), getHeroQueue(lang), getLatestRelease(lang), getReleases(lang), getVideos(lang), getLabItems(lang),
+  ]);
+  const sections = resolveHomeSections(site.profile?.homeSections).filter((s) => s.enabled);
+  const now = new Date();
+
+  const render: Record<HomeSectionKey, () => React.ReactNode> = {
+    latest: () => {
+      if (!latest) return null;
+      const q = streamableQueue(latest, lang);
+      const upcoming = latest.releaseDate > now;
+      const links = releaseLinks(latest);
+      return (
+        <section key="latest" id="latest" className="sk-sec sk-latest" style={{ "--acc": latest.accent } as React.CSSProperties} aria-labelledby="h-latest">
+          <div className="sk-latest-cover">
+            {latest.coverUrl && <Image src={latest.coverUrl} alt={`${latest.title} – Cover`} fill sizes="(max-width: 860px) 90vw, 460px" />}
+          </div>
+          <div className="sk-latest-body">
+            <p className="sk-eyebrow" id="h-latest">{dict.sections.latest} · {dict.types[latest.type]}</p>
+            <h2 className="sk-h2">{latest.title}</h2>
+            <p className="sk-meta">
+              {upcoming ? dict.release.comingSoon : dict.release.out}{" "}
+              <time dateTime={latest.releaseDate.toISOString()}>{formatDate(latest.releaseDate, lang)}</time>
+            </p>
+            {upcoming && <Countdown to={latest.releaseDate.toISOString()} labels={dict.release.countdown} />}
+            {latest.description && <p className="sk-lede">{latest.description.split("\n")[0].replace(/[#*_>`]/g, "")}</p>}
+            <div className="sk-actions">
+              {q[0] && <PlayButton track={q[0]} queue={q} label={dict.release.listen} pauseLabel={dict.player.pause}><span>{dict.release.listen}</span></PlayButton>}
+              {upcoming && latest.presaveUrl && <a className="sk-btn sk-btn-primary" href={latest.presaveUrl} target="_blank" rel="noopener noreferrer">{dict.release.presave}</a>}
+              <Link className="sk-btn sk-btn-ghost" href={localePath(lang, `/music/${latest.slug}`)}>{dict.release.tracklist} →</Link>
+            </div>
+            <PlatformLinks links={links} label={dict.release.listenOn} compact />
+          </div>
+        </section>
+      );
+    },
+    discography: () =>
+      releases.length === 0 ? null : (
+        <section key="discography" id="discography" className="sk-sec" aria-labelledby="h-disco">
+          <header className="sk-sec-head">
+            <h2 className="sk-h2" id="h-disco">{dict.sections.discography}</h2>
+            <Link href={localePath(lang, "/music")} className="sk-more">{dict.release.allMusic} →</Link>
+          </header>
+          <Discography
+            releases={releases.slice(0, 8).map((r) => toSummary(r, lang, dict))}
+            filters={(["ALL", "SINGLE", "EP", "ALBUM", "MIXTAPE"] as const).map((k) => ({ key: k, label: dict.types[k] }))}
+            playLabel={dict.release.playTrack}
+          />
+        </section>
+      ),
+    videos: () =>
+      videos.length === 0 ? null : (
+        <section key="videos" id="videos" className="sk-sec" aria-labelledby="h-videos">
+          <header className="sk-sec-head"><h2 className="sk-h2" id="h-videos">{dict.sections.videos}</h2></header>
+          <ul className="sk-videos">
+            {videos.map((v) => (
+              <li key={v.id}>
+                <VideoFacade url={v.youtubeUrl} title={v.title || site.name} playLabel={dict.player.play} />
+                {v.title && <p className="sk-video-title">{v.title}</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ),
+    lab: () =>
+      lab.length === 0 ? null : (
+        <section key="lab" id="lab" className="sk-sec" aria-labelledby="h-lab">
+          <header className="sk-sec-head">
+            <div>
+              <h2 className="sk-h2" id="h-lab">{dict.lab.title}</h2>
+              <p className="sk-meta">{dict.lab.intro}</p>
+            </div>
+            <Link href={localePath(lang, "/lab")} className="sk-more">{dict.lab.open} →</Link>
+          </header>
+          <LabBoard items={lab.slice(0, 7)} playLabel={dict.lab.play} dragHint={dict.lab.drag} compact />
+        </section>
+      ),
+    about: () =>
+      !site.bio ? null : (
+        <section key="about" id="about" className="sk-sec sk-about" aria-labelledby="h-about">
+          <h2 className="sk-eyebrow" id="h-about">{dict.sections.about}</h2>
+          <p className="sk-about-text">{site.bio}</p>
+        </section>
+      ),
+    links: () => (
+      <section key="links" className="sk-sec sk-linkscta" aria-label={dict.links.cta}>
+        <Link href={localePath(lang, "/bio")} className="sk-bigcta">
+          <span>{dict.links.cta}</span>
+          <i aria-hidden="true">→</i>
+        </Link>
+      </section>
+    ),
+  };
+
+  const ld = [
+    artistLd({ name: site.name, description: site.bio || site.tagline, image: site.ogImage, social: site.social, lang }),
+    websiteLd(site.name, lang),
+    ...(releases.length ? [discographyLd(releases, site.name, lang)] : []),
+    ...videos.map((v) => videoLd(v, site.name)).filter((x): x is NonNullable<typeof x> => !!x),
+  ];
+
+  return (
+    <>
+      <JsonLd data={ld} />
+      <main>
+        <Hero lang={lang} name={site.name} kicker={site.heroKicker} tagline={site.tagline} first={queue[0] ?? null} dict={dict} />
+        <div id="sk-content" className="sk-wrap sk-home">
+          {sections.map((s) => render[s.key]())}
+          <SiteFooter lang={lang} name={site.name} social={site.social} dict={dict} />
+        </div>
+      </main>
+    </>
+  );
+}

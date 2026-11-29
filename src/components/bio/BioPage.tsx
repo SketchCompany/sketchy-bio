@@ -1,61 +1,43 @@
-import type { Metadata } from "next";
 import Image from "next/image";
-import { prisma } from "@/lib/prisma";
 import Link from "next/link";
-import { resolveTheme, THEME_TOKENS } from "@/lib/theme";
+import { prisma } from "@/lib/prisma";
 import { resolveTicker } from "@/lib/homepage";
-import { baseSiteMetadata } from "@/lib/seo";
+import { getSite } from "@/lib/site";
+import { localize } from "@/lib/i18n";
+import { localePath, type Locale } from "@/i18n/config";
+import { getDictionary } from "@/i18n/dictionaries";
 import { BentoGrid } from "@/components/public/BentoGrid";
 import { Icon } from "@/components/public/Icon";
 
-type SocialLink = { label: string; url: string; icon?: string };
-
-async function getData() {
-  const [profile, tiles] = await Promise.all([
-    prisma.profile.findFirst(),
-    prisma.bentoGridItem.findMany({
-      where: { isActive: true },
-      orderBy: { order: "asc" },
-    }),
+/** The link-in-bio page (formerly the homepage), now at /bio. */
+export async function BioPage({ lang }: { lang: Locale }) {
+  const [site, rawTiles] = await Promise.all([
+    getSite(lang),
+    prisma.bentoGridItem.findMany({ where: { isActive: true }, orderBy: { order: "asc" } }),
   ]);
-  return { profile, tiles };
-}
-
-export async function generateMetadata(): Promise<Metadata> {
-  const base = await baseSiteMetadata();
-  return { ...base, alternates: { canonical: "/" } };
-}
-
-// Public page is revalidated on admin edits via revalidatePath('/').
-export const revalidate = 3600;
-
-export default async function Home() {
-  const { profile, tiles } = await getData();
-  const theme = resolveTheme(profile?.theme);
-  const social = (profile?.socialLinks as SocialLink[] | null) ?? [];
-
-  // Inject the admin-adjustable palette as CSS custom properties.
-  const themeVars = Object.fromEntries(
-    THEME_TOKENS.map((t) => [`--sk-${t.key}`, theme[t.key]]),
-  ) as React.CSSProperties;
+  const dict = getDictionary(lang);
+  const profile = site.profile;
+  const tiles = rawTiles.map((t) => localize(t, ["title", "content", "tag"], lang));
+  const social = site.social;
 
   const ticker = resolveTicker(profile?.ticker);
-  const tickerItems = ticker.items.length > 0 ? ticker.items : [profile?.tagline || "New music out now"];
+  const enTicker = (profile?.en as { tickerItems?: string[] } | null)?.tickerItems;
+  const items = lang === "en" && enTicker?.some((s) => s.trim()) ? enTicker.filter((s) => s.trim()) : ticker.items;
+  const tickerItems = items.length > 0 ? items : [site.tagline || "New music out now"];
 
   return (
-    <div className="sk-page" style={themeVars}>
-      <div className="sk-grain" aria-hidden="true" />
-      <div className="sk-scan" aria-hidden="true" />
-
+    <div className="sk-bio">
       <main className="sk-wrap">
         <div className="sk-top">
-          <span>{profile?.topLeft || "Self-hosted"}</span>
-          <span>{profile?.topRight || "Transmission 001"}</span>
+          <Link href={localePath(lang, "/")} className="sk-bio-home">← {dict.bio.home}</Link>
+          <span>{site.topLeft || "Self-hosted"}</span>
+          <span>{site.topRight || "Transmission 001"}</span>
         </div>
 
         <section className="sk-hero">
           {profile?.logoUrl ? (
             <div className="sk-logo-stage">
+              <h1 className="sr-only">{site.name} – Links</h1>
               <div className="sk-logo-inner">
                 <Image
                   src={profile.logoUrl}
@@ -70,13 +52,13 @@ export default async function Home() {
             </div>
           ) : (
             <h1 style={{ fontFamily: "var(--sk-display)", fontSize: "clamp(48px,12vw,120px)" }}>
-              {profile?.artistName ?? "Sketchy"}
+              {site.name}
             </h1>
           )}
 
-          {profile?.heroKicker && <p className="sk-kick">{profile.heroKicker}</p>}
-          {profile?.tagline && <h2 className="sk-tagline">{profile.tagline}</h2>}
-          {profile?.bio && <p className="sk-subline">{profile.bio}</p>}
+          {site.heroKicker && <p className="sk-kick">{site.heroKicker}</p>}
+          {site.tagline && <h2 className="sk-tagline">{site.tagline}</h2>}
+          {site.bio && <p className="sk-subline">{site.bio}</p>}
         </section>
 
         {ticker.enabled && (
@@ -121,12 +103,12 @@ export default async function Home() {
 
         <footer className="sk-footer">
           <span>
-            © {new Date().getFullYear()} {profile?.artistName ?? "Sketchy"}
+            © {new Date().getFullYear()} {site.name}
           </span>
-          <nav className="sk-legal-links" aria-label="Legal">
-            <Link href="/impressum">Impressum</Link>
-            <Link href="/datenschutz">Datenschutz</Link>
-            <Link href="/agb">AGB</Link>
+          <nav className="sk-legal-links" aria-label={dict.footer.legal}>
+            <Link href={localePath(lang, "/impressum")}>{dict.footer.imprint}</Link>
+            <Link href={localePath(lang, "/datenschutz")}>{dict.footer.privacy}</Link>
+            <Link href={localePath(lang, "/agb")}>{dict.footer.terms}</Link>
           </nav>
         </footer>
       </main>

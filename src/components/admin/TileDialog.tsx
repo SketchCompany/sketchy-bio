@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { UploadField } from "./UploadField";
+import { TranslateButton, enOf } from "./i18n-fields";
 import { detectType, extractIframeSrc, iframeNativeSize } from "@/lib/embeds";
 import { createTile, updateTile } from "@/lib/actions";
 import { resolveTileStyle, SIZE_LABELS, type TileStyle } from "@/lib/tile-style";
@@ -35,10 +36,12 @@ type Draft = {
   w: number;
   h: number;
   isActive: boolean;
+  en: { title: string; content: string; tag: string };
 };
 
 const empty: Draft = {
   title: "", type: "LINK", url: "", content: "", mediaUrl: null, tag: "", style: {}, w: 1, h: 1, isActive: true,
+  en: { title: "", content: "", tag: "" },
 };
 
 function fromTile(t: BentoGridItem): Draft {
@@ -46,6 +49,7 @@ function fromTile(t: BentoGridItem): Draft {
     title: t.title, type: t.type, url: t.url ?? "", content: t.content ?? "",
     mediaUrl: t.mediaUrl, tag: t.tag ?? "", style: resolveTileStyle(t.style),
     w: t.w, h: t.h, isActive: t.isActive,
+    en: { title: enOf(t.en, "title"), content: enOf(t.en, "content"), tag: enOf(t.en, "tag") },
   };
 }
 
@@ -66,6 +70,8 @@ export function TileDialog({
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    // Reset the form each time the dialog opens for a (different) tile.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (open) setDraft(tile ? fromTile(tile) : empty);
   }, [open, tile]);
 
@@ -89,6 +95,7 @@ export function TileDialog({
         w: draft.w,
         h: draft.h,
         isActive: draft.isActive,
+        en: draft.en,
       };
       const { frame } = tile ? await updateTile(tile.id, payload) : await createTile(payload);
       toast.success(tile ? "Tile updated" : "Tile created");
@@ -309,6 +316,22 @@ export function TileDialog({
               />
             </div>
           )}
+
+          <div className="space-y-2 rounded-md border border-dashed border-border p-3">
+            <div className="flex items-center justify-between gap-2">
+              <Label>English (leer = deutscher Text)</Label>
+              <TranslateButton pairs={[
+                { de: draft.title, en: draft.en.title, setEn: (v) => setDraft((d) => ({ ...d, en: { ...d.en, title: v } })) },
+                { de: draft.content, en: draft.en.content, setEn: (v) => setDraft((d) => ({ ...d, en: { ...d.en, content: v } })) },
+                { de: draft.tag, en: draft.en.tag, setEn: (v) => setDraft((d) => ({ ...d, en: { ...d.en, tag: v } })) },
+              ]} />
+            </div>
+            <Input placeholder="Title (EN)" value={draft.en.title} onChange={(e) => set("en", { ...draft.en, title: e.target.value })} />
+            {NEEDS_TEXT.has(draft.type) || draft.type === "LINK" ? (
+              <Textarea rows={2} placeholder="Text / caption (EN)" value={draft.en.content} onChange={(e) => set("en", { ...draft.en, content: e.target.value })} />
+            ) : null}
+            <Input placeholder="Label (EN)" value={draft.en.tag} onChange={(e) => set("en", { ...draft.en, tag: e.target.value })} />
+          </div>
 
           <div className="flex items-center justify-between rounded-md border border-border p-3">
             <div>

@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { Dashboard } from "@/components/admin/Dashboard";
 import { SignOutButton } from "@/components/admin/SignOutButton";
 import { buttonVariants } from "@/components/ui/button";
+import { translationEnabled } from "@/lib/translate";
 
 export const dynamic = "force-dynamic";
 
@@ -13,10 +14,13 @@ export default async function DashboardPage() {
   const session = await auth();
   if (!session?.user) redirect("/admin/login");
 
-  const [profile, tiles, legal] = await Promise.all([
+  const [profile, tiles, legal, releases, videos, labItems] = await Promise.all([
     prisma.profile.findFirst(),
     prisma.bentoGridItem.findMany({ orderBy: { order: "asc" } }),
     prisma.legalPage.findMany(),
+    prisma.release.findMany({ orderBy: [{ releaseDate: "desc" }], include: { tracks: { orderBy: { number: "asc" } } } }),
+    prisma.video.findMany({ orderBy: { order: "asc" } }),
+    prisma.labItem.findMany({ orderBy: { order: "asc" } }),
   ]);
   // Present the legal pages in a stable, sensible order.
   const legalOrder = ["impressum", "datenschutz", "agb"];
@@ -25,23 +29,31 @@ export default async function DashboardPage() {
   );
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="mx-auto max-w-6xl px-4 py-8">
       <header className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
             {profile?.artistName?.trim() ? `${profile.artistName.trim()} Admin` : "Admin"}
           </h1>
-          <p className="text-sm text-muted-foreground">Manage your link-in-bio page.</p>
+          <p className="text-sm text-muted-foreground">Inhalte deiner Website bearbeiten.</p>
         </div>
         <div className="flex items-center gap-2">
           <Link href="/" target="_blank" className={buttonVariants({ variant: "outline", size: "sm" })}>
-            <ExternalLink className="mr-1.5 size-4" /> View page
+            <ExternalLink className="mr-1.5 size-4" /> Website ansehen
           </Link>
           <SignOutButton />
         </div>
       </header>
 
-      <Dashboard profile={profile} tiles={tiles} legalPages={legalPages} />
+      <Dashboard
+        profile={profile}
+        tiles={tiles}
+        legalPages={legalPages}
+        releases={releases}
+        videos={videos}
+        labItems={labItems}
+        canTranslate={translationEnabled()}
+      />
     </div>
   );
 }

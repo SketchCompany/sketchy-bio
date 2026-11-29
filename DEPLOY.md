@@ -26,6 +26,12 @@ for an empty database and will destroy live content here.
    - `AUTH_SECRET` from `openssl rand -base64 32`
    - a real `ADMIN_PASSWORD`
    - `UPLOAD_DIR="public/uploads"`
+   - `NEXT_PUBLIC_SITE_URL="https://sketchy.sketch-company.de"` — **required for SEO**: canonical
+     URLs, hreflang, sitemap and Open Graph are built from it (otherwise they say `localhost`).
+     It is inlined at build time, so rebuild after changing it.
+   - `AUDIO_DIR="storage/audio"` (default) — track masters and encrypted HLS, outside `public/`
+   - optional `DEEPL_API_KEY` (free DeepL API key, ends in `:fx`) for the admin's auto-translate
+   - `ffmpeg` must be installed (`sudo apt install ffmpeg`); it encodes uploaded tracks
 4. Add the hostname as a route in the Cloudflare Tunnel dashboard, pointing at
    `http://127.0.0.1:3008`.
 
@@ -82,6 +88,10 @@ It reboots **only** if the kernel asks for it, the health check passed, and the 
 ## Notes
 
 - Admin lives at `/admin` (login at `/admin/login`).
+- Audio lives at `storage/audio/<trackId>/` (git-ignored): `source.*` is the uploaded master,
+  `hls/` the AES-128 encrypted stream with its key. It is only reachable through the
+  token-checked `/api/stream/*` routes. Back it up together with the uploads. Uploads go through
+  the Cloudflare Tunnel, whose free plan caps request bodies at 100 MB (the app allows 95 MB).
 - Uploads live at `public/uploads/` **inside the repo** (git-ignored) — not at
   `/var/www/sketchy/uploads`, which does not exist. They survive `git pull` but would be lost
   by `git clean -fdx` or a re-clone. Back them up before any destructive git operation.

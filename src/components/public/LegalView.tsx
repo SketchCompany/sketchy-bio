@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { ArrowLeft } from "lucide-react";
@@ -7,20 +6,25 @@ import { ArrowLeft } from "lucide-react";
 export function LegalView({
   title,
   content,
-  themeVars,
+  notice,
+  backHref,
+  backLabel,
+  lang,
 }: {
   title: string;
   content: string;
-  themeVars: CSSProperties;
+  notice?: string;
+  backHref: string;
+  backLabel: string;
+  lang: string;
 }) {
   return (
-    <div className="sk-page" style={themeVars}>
-      <div className="sk-grain" aria-hidden="true" />
-      <div className="sk-scan" aria-hidden="true" />
-      <main className="sk-legal">
-        <Link href="/" className="sk-back">
-          <ArrowLeft size={14} /> Zurück
+    <div>
+      <main className="sk-legal" lang={lang}>
+        <Link href={backHref} className="sk-back">
+          <ArrowLeft size={14} /> {backLabel}
         </Link>
+        {notice && <p className="sk-legal-notice">{notice}</p>}
         <h1>{title}</h1>
         <div className="sk-md">
           <ReactMarkdown

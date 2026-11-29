@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { UploadField } from "./UploadField";
+import { BiField, TranslateButton, enOf } from "./i18n-fields";
 import { updateProfile } from "@/lib/actions";
 import { resolveTicker } from "@/lib/homepage";
 
@@ -38,6 +39,16 @@ export function ProfileForm({ profile }: { profile: Profile | null }) {
   const [tickerEnabled, setTickerEnabled] = useState(initialTicker.enabled);
   const [tickerSpeed, setTickerSpeed] = useState(initialTicker.speedSec);
   const [tickerItems, setTickerItems] = useState<string[]>(initialTicker.items);
+  const en = profile?.en;
+  const [heroKickerEn, setHeroKickerEn] = useState(enOf(en, "heroKicker"));
+  const [taglineEn, setTaglineEn] = useState(enOf(en, "tagline"));
+  const [bioEn, setBioEn] = useState(enOf(en, "bio"));
+  const [topLeftEn, setTopLeftEn] = useState(enOf(en, "topLeft"));
+  const [topRightEn, setTopRightEn] = useState(enOf(en, "topRight"));
+  const [tickerEn, setTickerEn] = useState(
+    Array.isArray((en as { tickerItems?: string[] } | null)?.tickerItems) ? (en as { tickerItems: string[] }).tickerItems.join("\n") : "",
+  );
+  const [verification, setVerification] = useState(profile?.googleSiteVerification ?? "");
 
   const setTicker = (i: number, value: string) =>
     setTickerItems((items) => items.map((it, idx) => (idx === i ? value : it)));
@@ -74,8 +85,13 @@ export function ProfileForm({ profile }: { profile: Profile | null }) {
           items: tickerItems.map((s) => s.trim()).filter(Boolean),
         },
         socialLinks: social.filter((s) => s.label && s.url),
+        googleSiteVerification: verification.trim() || null,
+        en: {
+          heroKicker: heroKickerEn, tagline: taglineEn, bio: bioEn, topLeft: topLeftEn, topRight: topRightEn,
+          tickerItems: tickerEn.split("\n").map((x) => x.trim()).filter(Boolean),
+        },
       });
-      toast.success("Profile saved");
+      toast.success("Profil gespeichert");
       router.refresh();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Save failed");
@@ -86,47 +102,53 @@ export function ProfileForm({ profile }: { profile: Profile | null }) {
 
   return (
     <div className="max-w-2xl space-y-5">
-      <div className="flex justify-end">
-        <Button onClick={save} disabled={saving}>{saving ? "Saving…" : "Save profile"}</Button>
+      <div className="flex justify-end gap-2">
+        <TranslateButton pairs={[
+          { de: heroKicker, en: heroKickerEn, setEn: setHeroKickerEn },
+          { de: tagline, en: taglineEn, setEn: setTaglineEn },
+          { de: bio, en: bioEn, setEn: setBioEn },
+          { de: topLeft, en: topLeftEn, setEn: setTopLeftEn },
+          { de: topRight, en: topRightEn, setEn: setTopRightEn },
+          { de: tickerItems.join("\n"), en: tickerEn, setEn: setTickerEn },
+        ]} />
+        <Button onClick={save} disabled={saving}>{saving ? "Speichere…" : "Profil speichern"}</Button>
       </div>
       <div className="space-y-2">
-        <Label htmlFor="p-name">Artist name</Label>
+        <Label htmlFor="p-name">Künstlername</Label>
         <Input id="p-name" value={artistName} onChange={(e) => setArtistName(e.target.value)} />
+        <p className="text-xs text-muted-foreground">Erscheint als Hauptüberschrift (H1) und in jedem Seitentitel bei Google.</p>
       </div>
-      <div className="space-y-2">
-        <Label htmlFor="p-kicker">Kicker (small label above the headline)</Label>
-        <Input id="p-kicker" value={heroKicker} onChange={(e) => setHeroKicker(e.target.value)} placeholder="Producer · Artist" />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="p-tag">Tagline</Label>
-        <Input id="p-tag" value={tagline} onChange={(e) => setTagline(e.target.value)} placeholder="Late-night beats, blown-out drums & tape hiss." />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="p-bio">Bio</Label>
-        <Textarea id="p-bio" rows={3} value={bio} onChange={(e) => setBio(e.target.value)} />
-      </div>
+      <BiField label="Kicker (kleine Zeile über dem Namen)" de={heroKicker} en={heroKickerEn} onDe={setHeroKicker} onEn={setHeroKickerEn} placeholder="Producer · Artist" />
+      <BiField label="Tagline" de={tagline} en={taglineEn} onDe={setTagline} onEn={setTaglineEn}
+        hint="Wird auch als Beschreibung bei Google genutzt. Am besten 1 Satz mit Genre und Stadt, z. B. „Lo-Fi-Producer aus Leipzig“." />
+      <BiField label="Bio" multiline rows={4} de={bio} en={bioEn} onDe={setBio} onEn={setBioEn} hint="Erscheint im Abschnitt „Über“ und auf der Bio-Seite." />
 
-      <UploadField label="Logo (shown at the top)" value={logoUrl} onChange={setLogoUrl} />
+      <UploadField label="Logo (oben auf der Bio-Seite und in der Navigation)" value={logoUrl} onChange={setLogoUrl} />
       <UploadField label="Avatar (optional)" value={avatarUrl} onChange={setAvatarUrl} />
-      <UploadField label="Share image / OG image (optional)" value={ogImageUrl} onChange={setOgImageUrl} />
+      <UploadField label="Vorschaubild beim Teilen (OG-Bild, 1200×630)" value={ogImageUrl} onChange={setOgImageUrl} />
 
       <div className="space-y-3 rounded-md border border-border p-4">
-        <Label>Top bar</Label>
+        <Label>SEO / Google</Label>
+        <div className="space-y-2">
+          <Label htmlFor="p-gsv" className="text-xs text-muted-foreground">Google Search Console – Bestätigungscode (nur der content-Wert des Meta-Tags)</Label>
+          <Input id="p-gsv" value={verification} onChange={(e) => setVerification(e.target.value)} placeholder="z. B. AbC123…" className="font-mono" />
+          <p className="text-xs text-muted-foreground">
+            In der Search Console „URL-Präfix“ → „HTML-Tag“ wählen, den Code hier eintragen, speichern, dann dort „Bestätigen“ klicken und <code>/sitemap.xml</code> einreichen.
+          </p>
+        </div>
+      </div>
+
+      <div className="space-y-3 rounded-md border border-border p-4">
+        <Label>Obere Leiste (Bio-Seite)</Label>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="p-tl" className="text-xs text-muted-foreground">Left</Label>
-            <Input id="p-tl" value={topLeft} onChange={(e) => setTopLeft(e.target.value)} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="p-tr" className="text-xs text-muted-foreground">Right</Label>
-            <Input id="p-tr" value={topRight} onChange={(e) => setTopRight(e.target.value)} />
-          </div>
+          <BiField label="Links" de={topLeft} en={topLeftEn} onDe={setTopLeft} onEn={setTopLeftEn} />
+          <BiField label="Rechts" de={topRight} en={topRightEn} onDe={setTopRight} onEn={setTopRightEn} />
         </div>
       </div>
 
       <div className="space-y-3 rounded-md border border-border p-4">
         <div className="flex items-center justify-between">
-          <Label>Ticker bar</Label>
+          <Label>Laufband (Bio-Seite)</Label>
           <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground">Show</span>
             <Switch checked={tickerEnabled} onCheckedChange={setTickerEnabled} />
@@ -162,13 +184,17 @@ export function ProfileForm({ profile }: { profile: Profile | null }) {
           </div>
         ))}
         <Button type="button" variant="secondary" size="sm" onClick={() => setTickerItems((items) => [...items, ""])}>
-          <Plus className="mr-1 size-4" /> Add phrase
+          <Plus className="mr-1 size-4" /> Phrase hinzufügen
         </Button>
+        <div className="space-y-1.5">
+          <Label className="text-xs text-muted-foreground">Englische Phrasen (eine pro Zeile, leer = deutsche)</Label>
+          <Textarea rows={3} value={tickerEn} onChange={(e) => setTickerEn(e.target.value)} className="border-dashed" />
+        </div>
       </div>
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <Label>Social links</Label>
+          <Label>Social Links</Label>
           <Button
             type="button"
             variant="secondary"
@@ -203,7 +229,7 @@ export function ProfileForm({ profile }: { profile: Profile | null }) {
         ))}
       </div>
 
-      <Button onClick={save} disabled={saving}>{saving ? "Saving…" : "Save profile"}</Button>
+      <Button onClick={save} disabled={saving}>{saving ? "Speichere…" : "Profil speichern"}</Button>
     </div>
   );
 }

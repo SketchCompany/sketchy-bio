@@ -15,8 +15,9 @@ async function requireAuth() {
   if (!session?.user) throw new Error("Unauthorized");
 }
 
+// Every public page (both locales) reads the profile, so refresh the whole site.
 function revalidate() {
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   revalidatePath("/admin/dashboard");
 }
 
@@ -33,6 +34,7 @@ const tileContent = z.object({
   type: z.enum(TILE_TYPES),
   url: z.string().trim().max(2000).nullish(),
   content: z.string().max(4000).nullish(),
+  en: z.object({ title: z.string().max(120).optional(), content: z.string().max(4000).optional(), tag: z.string().max(60).optional() }).optional(),
   mediaUrl: z.string().max(2000).nullish(),
   tag: z.string().max(60).nullish(),
   style: tileStyleSchema.optional(),
@@ -146,6 +148,17 @@ const profileSchema = z.object({
   topRight: z.string().max(120).default("Transmission 001"),
   ticker: tickerSchema.default({ enabled: true, speedSec: 26, items: [] }),
   socialLinks: socialSchema.default([]),
+  googleSiteVerification: z.string().trim().max(200).optional().nullable(),
+  en: z
+    .object({
+      heroKicker: z.string().max(120).optional(),
+      tagline: z.string().max(300).optional(),
+      bio: z.string().max(2000).optional(),
+      topLeft: z.string().max(120).optional(),
+      topRight: z.string().max(120).optional(),
+      tickerItems: z.array(z.string().max(140)).max(24).optional(),
+    })
+    .optional(),
 });
 
 export async function updateProfile(input: unknown) {
@@ -185,6 +198,5 @@ export async function updateLegalPage(slug: string, input: unknown) {
     update: data,
     create: { slug: parsedSlug, ...data },
   });
-  revalidatePath(`/${parsedSlug}`);
-  revalidatePath("/");
+  revalidate();
 }

@@ -19,25 +19,31 @@ model User {
 
 // Singleton global settings for the public page.
 model Profile {
-  id              String   @id @default(cuid())
-  artistName      String   @default("Sketchy")
-  bio             String   @default("")
-  tagline         String   @default("")
-  heroKicker      String   @default("Producer · Artist")
-  avatarUrl       String?
-  logoUrl         String?
-  backgroundStyle String   @default("black")
+  id                     String   @id @default(cuid())
+  artistName             String   @default("Sketchy")
+  bio                    String   @default("")
+  tagline                String   @default("")
+  heroKicker             String   @default("Producer · Artist")
+  avatarUrl              String?
+  logoUrl                String?
+  backgroundStyle        String   @default("black")
   // Small labels in the very top bar of the public page.
-  topLeft         String   @default("Self-hosted")
-  topRight        String   @default("Transmission 001")
+  topLeft                String   @default("Self-hosted")
+  topRight               String   @default("Transmission 001")
   // Scrolling "live" bar: { enabled, speedSec, items: string[] }. Defaults resolved in code.
-  ticker          Json     @default("{}")
+  ticker                 Json     @default("{}")
   // Backend-adjustable colour tokens (see lib/theme.ts for the schema/defaults).
-  theme           Json     @default("{}")
+  theme                  Json     @default("{}")
   // Array of { label, url, icon } for the "Elsewhere" chip row.
-  socialLinks     Json     @default("[]")
-  ogImageUrl      String?
-  updatedAt       DateTime @updatedAt @default(now())
+  socialLinks            Json     @default("[]")
+  ogImageUrl             String?
+  // Homepage sections: [{ key, enabled }] in display order (lib/home-sections.ts).
+  homeSections           Json     @default("[]")
+  // Google Search Console HTML-tag verification token.
+  googleSiteVerification String?
+  // English overrides for bio/tagline/heroKicker/topLeft/topRight/ticker items.
+  en                     Json?
+  updatedAt              DateTime @default(now()) @updatedAt
 }
 
 enum TileType {
@@ -70,6 +76,7 @@ model BentoGridItem {
   isActive   Boolean  @default(true)
   order      Int      @default(0)
   clickCount Int      @default(0)
+  en         Json? // English title/content/tag
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
@@ -82,5 +89,113 @@ model LegalPage {
   slug      String   @unique
   title     String
   content   String   @db.Text
-  updatedAt DateTime @updatedAt @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+}
+
+// ─── Homepage / music ────────────────────────────────────────────────────────
+// Translatable models keep German in their columns and an optional `en` JSON
+// object with the same field names for English (see lib/i18n.ts → loc()).
+
+enum ReleaseType {
+  SINGLE
+  EP
+  ALBUM
+  MIXTAPE
+}
+
+enum AudioStatus {
+  NONE
+  PROCESSING
+  READY
+  FAILED
+}
+
+model Release {
+  id          String      @id @default(cuid())
+  slug        String      @unique
+  type        ReleaseType @default(SINGLE)
+  title       String
+  releaseDate DateTime    @default(now())
+  coverUrl    String?
+  // Accent colour for the player display / release page glow (hex).
+  accent      String      @default("#C21A83")
+  description String      @default("") @db.Text
+  credits     String      @default("") @db.Text
+  // [{ platform, url }] — Spotify, Apple Music, Bandcamp, …
+  links       Json        @default("[]")
+  // Optional pre-save link shown while releaseDate is in the future.
+  presaveUrl  String?
+  isPublished Boolean     @default(false)
+  isFeatured  Boolean     @default(false)
+  order       Int         @default(0)
+  en          Json?
+  tracks      Track[]
+  videos      Video[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([isPublished, releaseDate])
+}
+
+model Track {
+  id          String      @id @default(cuid())
+  releaseId   String
+  release     Release     @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  number      Int         @default(1)
+  title       String
+  durationSec Int?
+  lyrics      String?     @db.Text
+  isrc        String?
+  audioStatus AudioStatus @default(NONE)
+  audioError  String?
+  // Part of the hero MP3-player playlist, in heroOrder.
+  inHero      Boolean     @default(false)
+  heroOrder   Int         @default(0)
+  en          Json?
+  labItems    LabItem[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([releaseId, number])
+  @@index([inHero, heroOrder])
+}
+
+model Video {
+  id         String   @id @default(cuid())
+  youtubeUrl String
+  title      String   @default("")
+  releaseId  String?
+  release    Release? @relation(fields: [releaseId], references: [id], onDelete: SetNull)
+  order      Int      @default(0)
+  isActive   Boolean  @default(true)
+  en         Json?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+enum LabKind {
+  NOTE
+  IMAGE
+  SNIPPET
+}
+
+// A fragment pinned to the experimental "Lab / Sketchbook" board.
+model LabItem {
+  id        String   @id @default(cuid())
+  kind      LabKind  @default(NOTE)
+  title     String   @default("")
+  text      String?  @db.Text
+  mediaUrl  String?
+  trackId   String?
+  track     Track?   @relation(fields: [trackId], references: [id], onDelete: SetNull)
+  // Position on the board in % of its width/height; rotation in degrees.
+  x         Float    @default(10)
+  y         Float    @default(10)
+  rotation  Float    @default(0)
+  color     String   @default("pink")
+  isActive  Boolean  @default(true)
+  order     Int      @default(0)
+  en        Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
