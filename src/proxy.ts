@@ -23,11 +23,8 @@ export default function proxy(req: NextRequest, ev: NextFetchEvent) {
     url.pathname = pathname.slice(3) || "/";
     return NextResponse.redirect(url, 308);
   }
-  if (isMetaImage || pathname === "/en" || pathname.startsWith("/en/")) return NextResponse.next();
-
-  const url = req.nextUrl.clone();
-  url.pathname = `/de${pathname === "/" ? "" : pathname}`;
-  return NextResponse.rewrite(url);
+  // Unprefixed German paths are rewritten to /de in next.config.ts.
+  return NextResponse.next();
 }
 
 export const config = {

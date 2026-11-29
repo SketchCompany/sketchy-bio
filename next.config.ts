@@ -7,6 +7,20 @@ const nextConfig: NextConfig = {
     // Uploaded media lives under /public/uploads and is served by the same origin.
     remotePatterns: [{ protocol: "https", hostname: "**" }],
   },
+  // German is the default locale and lives at unprefixed URLs: serve them from
+  // the internal /de tree. Done here rather than in proxy.ts, because a proxy
+  // rewrite behind the Cloudflare Tunnel is treated as an external https fetch.
+  async rewrites() {
+    return {
+      beforeFiles: [
+        { source: "/", destination: "/de" },
+        {
+          source: "/:path((?!(?:en|de|api|admin|_next|uploads)(?:/|$))(?!.*\\.[^/]+$).+)",
+          destination: "/de/:path",
+        },
+      ],
+    };
+  },
 };
 
 export default nextConfig;
