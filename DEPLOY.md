@@ -48,7 +48,10 @@ pm2 save               # persist across reboots (boot unit: pm2-sketchy.service)
 `build:pi` is just an alias for `build`. The `postbuild` hook runs
 `scripts/copy-standalone.mjs`, which copies `.next/static` and `public/` into
 `.next/standalone/` — Next's `output: "standalone"` omits them, and without this every
-`/_next/static/*` request 404s.
+`/_next/static/*` request 404s. It also copies `node_modules/@img` (sharp's native
+binaries incl. `libvips-cpp.so`), which Next's file tracing leaves out, and then checks that
+`sharp` loads inside the standalone folder; if not, the build fails instead of image uploads
+failing in production.
 
 ## Updating after a change
 
