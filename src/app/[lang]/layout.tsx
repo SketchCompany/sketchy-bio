@@ -13,7 +13,9 @@ import { SiteNav } from "@/components/site/SiteNav";
 import "../globals.css";
 import "../site.css";
 
-export const dynamicParams = false;
+// No `dynamicParams = false` here: with it, Next 16 answers every page with a
+// cached 404 (NoFallbackError) once an admin action calls revalidatePath.
+// Unknown locales still 404 through the isLocale() check below.
 export function generateStaticParams() {
   return LOCALES.map((lang) => ({ lang }));
 }
