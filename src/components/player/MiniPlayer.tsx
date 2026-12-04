@@ -8,6 +8,7 @@ import { stripLocale, localePath } from "@/i18n/config";
 import { formatDuration } from "@/lib/i18n";
 import { usePlayer } from "./PlayerProvider";
 import { PlayerGlyph } from "./PlayerGlyph";
+import { releaseSuffix } from "./types";
 
 /** Slim bottom bar that takes over once the hero player is out of sight. */
 export function MiniPlayer({ dict }: { dict: Dictionary["player"] }) {
@@ -27,7 +28,7 @@ export function MiniPlayer({ dict }: { dict: Dictionary["player"] }) {
         </span>
         <span className="sk-mini-text">
           <b>{p.track.title}</b>
-          <small>{p.artist} · {p.track.release.title}</small>
+          <small>{p.artist}{releaseSuffix(p.track) ? ` · ${releaseSuffix(p.track)}` : ""}</small>
         </span>
       </Link>
       <span className="sk-mini-time">{formatDuration(p.currentTime)} / {formatDuration(p.duration)}</span>

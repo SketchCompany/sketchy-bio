@@ -5,7 +5,7 @@ import { toPlayerTrack, type ReleaseWithTracks } from "@/lib/music";
 import type { ReleaseSummary } from "./ReleaseSummary";
 
 export function streamableQueue(r: ReleaseWithTracks, lang: Locale) {
-  return r.tracks.filter((t) => t.audioStatus === "READY").map((t) => toPlayerTrack(t, r, lang));
+  return r.tracks.filter((t) => t.audioStatus === "READY").map((t) => toPlayerTrack(t, r, lang, r.tracks.length));
 }
 
 export function toSummary(r: ReleaseWithTracks, lang: Locale, dict: Dictionary): ReleaseSummary {

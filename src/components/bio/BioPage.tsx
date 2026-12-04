@@ -51,7 +51,7 @@ export async function BioPage({ lang }: { lang: Locale }) {
               </div>
             </div>
           ) : (
-            <h1 style={{ fontFamily: "var(--sk-display)", fontSize: "clamp(48px,12vw,120px)" }}>
+            <h1 style={{ fontFamily: "var(--sk-display)", fontSize: "calc(clamp(48px,12vw,120px) * var(--sk-display-scale))", overflowWrap: "anywhere" }}>
               {site.name}
             </h1>
           )}

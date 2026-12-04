@@ -3,7 +3,7 @@ import Link from "next/link";
 import { HeroPlayer } from "@/components/player3d/HeroPlayer";
 import { localePath, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
-import type { PlayerTrack } from "@/components/player/types";
+import { releaseSuffix, type PlayerTrack } from "@/components/player/types";
 
 export function Hero({ lang, name, logoUrl, kicker, tagline, first, dict }: {
   lang: Locale;
@@ -29,7 +29,7 @@ export function Hero({ lang, name, logoUrl, kicker, tagline, first, dict }: {
         {first && (
           <p className="sk-hero-now">
             <span>{dict.hero.nowPlaying}</span>{" "}
-            <Link href={localePath(lang, `/music/${first.release.slug}`)}>{first.title} — {first.release.title}</Link>
+            <Link href={localePath(lang, `/music/${first.release.slug}`)}>{first.title}{releaseSuffix(first) ? ` — ${releaseSuffix(first)}` : ""}</Link>
           </p>
         )}
       </div>

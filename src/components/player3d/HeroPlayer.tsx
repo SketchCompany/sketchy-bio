@@ -8,6 +8,7 @@ import { FlatPlayer } from "./FlatPlayer";
 import { useDevice, type DeviceButton } from "./useDevice";
 import type { SceneColors } from "./PlayerScene";
 import type { DisplayState } from "./display";
+import { releaseSuffix } from "@/components/player/types";
 
 const PlayerScene = dynamic(() => import("./PlayerScene"), { ssr: false });
 
@@ -129,7 +130,7 @@ export function HeroPlayer({ dict, hero }: { dict: Dictionary["player"]; hero: D
         </div>
       )}
       <p className="sr-only" aria-live="polite">
-        {p.track ? `${p.playing ? dict.nowPlaying : dict.pause}: ${p.track.title} – ${p.track.release.title}` : ""}
+        {p.track ? `${p.playing ? dict.nowPlaying : dict.pause}: ${p.track.title}${releaseSuffix(p.track) ? ` – ${releaseSuffix(p.track)}` : ""}` : ""}
       </p>
     </div>
   );

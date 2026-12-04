@@ -1,7 +1,7 @@
 // Draws the MP3 player's colour display onto a 2D canvas. Shared by the 3D
 // model (as a CanvasTexture) and the flat fallback player (a plain <canvas>).
 
-import type { PlayerTrack } from "@/components/player/types";
+import { releaseSuffix, type PlayerTrack } from "@/components/player/types";
 import type { RepeatMode } from "@/components/player/PlayerProvider";
 
 export type DisplayView = "now" | "menu";
@@ -140,7 +140,7 @@ export function drawDisplay(ctx: CanvasRenderingContext2D, s: DisplayState, now:
   if (!s.track) {
     ctx.textAlign = "center";
     ctx.fillStyle = "#fff";
-    ctx.font = `${s.fonts.displayStyle || "normal"} 40px ${disp}`;
+    ctx.font = `${s.fonts.displayStyle || "normal"} 30px ${disp}`;
     ctx.fillText(s.artist, W / 2, H / 2 - 20);
     ctx.font = `500 16px ${mono}`;
     ctx.fillStyle = "rgba(255,255,255,.7)";
@@ -187,26 +187,38 @@ function drawNow(ctx: CanvasRenderingContext2D, s: DisplayState, now: number, ac
   ctx.font = `600 13px ${mono}`;
   ctx.fillText(`${s.index + 1} / ${s.queue.length}`, tx, 70);
   ctx.fillStyle = "#fff";
-  ctx.font = `400 36px ${disp}`;
-  // Marquee for long titles.
+  // Shrink-to-fit (22px down to 18px) before falling back to the marquee:
+  // the display face is wide, and most titles fit at a slightly smaller size.
   const title = t.title;
+  let size = 22;
+  ctx.font = `400 ${size}px ${disp}`;
+  while (size > 18 && ctx.measureText(title).width > tw) {
+    size -= 1;
+    ctx.font = `400 ${size}px ${disp}`;
+  }
   const tWidth = ctx.measureText(title).width;
   ctx.save();
   ctx.beginPath();
-  ctx.rect(tx, 80, tw, 48);
+  ctx.rect(tx, 84, tw, 40);
   ctx.clip();
   if (tWidth > tw) {
     const span = tWidth + 50;
-    const off = ((now / 28) % span);
-    ctx.fillText(title, tx - off, 116);
-    ctx.fillText(title, tx - off + span, 116);
-  } else ctx.fillText(title, tx, 116);
+    const HOLD = 1200, SPEED = 40; // ms pause at the start, ms per pixel
+    const cycle = HOLD + span * SPEED;
+    const tc = now % cycle;
+    const off = tc < HOLD ? 0 : (tc - HOLD) / SPEED;
+    ctx.fillText(title, tx - off, 112);
+    ctx.fillText(title, tx - off + span, 112);
+  } else ctx.fillText(title, tx, 112);
   ctx.restore();
   ctx.font = `500 17px ${mono}`;
   ctx.fillStyle = "rgba(255,255,255,.85)";
   ctx.fillText(ellipsize(ctx, s.artist, tw), tx, 148);
-  ctx.fillStyle = "rgba(255,255,255,.55)";
-  ctx.fillText(ellipsize(ctx, t.release.title, tw), tx, 172);
+  const rel = releaseSuffix(t);
+  if (rel) {
+    ctx.fillStyle = "rgba(255,255,255,.55)";
+    ctx.fillText(ellipsize(ctx, rel, tw), tx, 172);
+  }
   if (s.loading || s.error) {
     ctx.fillStyle = s.error ? "#FF9DB5" : "rgba(255,255,255,.7)";
     ctx.font = `600 13px ${mono}`;

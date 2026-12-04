@@ -17,13 +17,13 @@ export function releaseLinks(r: Pick<Release, "links">): ReleaseLink[] {
 const RELEASE_FIELDS = ["title", "description", "credits"] as const;
 const TRACK_FIELDS = ["title", "lyrics"] as const;
 
-export function toPlayerTrack(t: Track, r: Release, lang: Locale): PlayerTrack {
+export function toPlayerTrack(t: Track, r: Release, lang: Locale, trackCount: number): PlayerTrack {
   return {
     id: t.id,
     title: loc(t, "title", lang),
     number: t.number,
     durationSec: t.durationSec,
-    release: { slug: r.slug, title: loc(r, "title", lang), coverUrl: r.coverUrl, accent: r.accent, type: r.type },
+    release: { slug: r.slug, title: loc(r, "title", lang), coverUrl: r.coverUrl, accent: r.accent, type: r.type, trackCount },
   };
 }
 
@@ -32,16 +32,16 @@ export const getHeroQueue = cache(async (lang: Locale): Promise<PlayerTrack[]> =
   const tracks = await prisma.track.findMany({
     where: { inHero: true, audioStatus: "READY", release: { isPublished: true } },
     orderBy: [{ heroOrder: "asc" }, { number: "asc" }],
-    include: { release: true },
+    include: { release: { include: { _count: { select: { tracks: true } } } } },
   });
-  if (tracks.length > 0) return tracks.map((t) => toPlayerTrack(t, t.release, lang));
+  if (tracks.length > 0) return tracks.map((t) => toPlayerTrack(t, t.release, lang, t.release._count.tracks));
   // Nothing picked yet: fall back to the newest release's streamable tracks.
   const latest = await prisma.release.findFirst({
     where: { isPublished: true, tracks: { some: { audioStatus: "READY" } } },
     orderBy: { releaseDate: "desc" },
-    include: { tracks: { where: { audioStatus: "READY" }, orderBy: { number: "asc" } } },
+    include: { tracks: { where: { audioStatus: "READY" }, orderBy: { number: "asc" } }, _count: { select: { tracks: true } } },
   });
-  return latest ? latest.tracks.map((t) => toPlayerTrack(t, latest, lang)) : [];
+  return latest ? latest.tracks.map((t) => toPlayerTrack(t, latest, lang, latest._count.tracks)) : [];
 });
 
 export type ReleaseWithTracks = Release & { tracks: Track[]; videos: Video[] };
@@ -91,10 +91,10 @@ export const getLabItems = cache(async (lang: Locale) => {
   const items = await prisma.labItem.findMany({
     where: { isActive: true },
     orderBy: { order: "asc" },
-    include: { track: { include: { release: true } } },
+    include: { track: { include: { release: { include: { _count: { select: { tracks: true } } } } } } },
   });
   return items.map((it) => ({
     ...localize(it, ["title", "text"], lang),
-    playerTrack: it.track && it.track.audioStatus === "READY" ? toPlayerTrack(it.track, it.track.release, lang) : null,
+    playerTrack: it.track && it.track.audioStatus === "READY" ? toPlayerTrack(it.track, it.track.release, lang, it.track.release._count.tracks) : null,
   }));
 });

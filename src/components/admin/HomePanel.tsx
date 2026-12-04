@@ -15,6 +15,10 @@ import { BiField, TranslateButton, enOf } from "./i18n-fields";
 import { UploadField } from "./UploadField";
 import type { ReleaseRow } from "./ReleasesPanel";
 
+/** A one-song release named like its song: don't repeat the title. */
+const sameAsRelease = (t: { title: string; release: { title: string; tracks: unknown[] } }) =>
+  t.release.tracks.length <= 1 && t.title.trim().localeCompare(t.release.title.trim(), undefined, { sensitivity: "base" }) === 0;
+
 function move<T>(list: T[], i: number, d: -1 | 1): T[] {
   const j = i + d;
   if (j < 0 || j >= list.length) return list;
@@ -102,7 +106,7 @@ export function HomePanel({ sections: initial, releases, blocks, about: aboutIni
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {t.release.coverUrl ? <img src={t.release.coverUrl} alt="" className="size-8 rounded object-cover" /> : <Disc3 className="size-8 text-muted-foreground" />}
                 <span className="min-w-0 flex-1 truncate text-sm">
-                  {t.title} <span className="text-muted-foreground">· {t.release.title}</span>
+                  {t.title}{sameAsRelease(t) ? null : <span className="text-muted-foreground"> · {t.release.title}</span>}
                   {!t.release.isPublished && <span className="ml-1 text-xs text-amber-400">(Release nicht veröffentlicht)</span>}
                 </span>
                 <Button variant="ghost" size="icon" aria-label="Nach oben" onClick={() => setHero((h) => move(h, i, -1))}><ChevronUp className="size-4" /></Button>
@@ -119,7 +123,7 @@ export function HomePanel({ sections: initial, releases, blocks, about: aboutIni
               {ready.filter((t) => !hero.includes(t.id)).map((t) => (
                 <li key={t.id}>
                   <button type="button" className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-muted" onClick={() => setHero((h) => [...h, t.id])}>
-                    <Plus className="size-3.5" /> {t.title} <span className="text-muted-foreground">· {t.release.title}</span>
+                    <Plus className="size-3.5" /> {t.title}{sameAsRelease(t) ? null : <span className="text-muted-foreground"> · {t.release.title}</span>}
                   </button>
                 </li>
               ))}

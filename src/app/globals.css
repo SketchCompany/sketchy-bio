@@ -151,7 +151,7 @@
      Set to `italic` again for a display face with a real italic. */
   --sk-display-style: normal;
   /* Size multiplier for display headings; BBH Bartle is wide and heavy. */
-  --sk-display-scale: .82;
+  --sk-display-scale: .72;
   --sk-body: var(--font-body), Georgia, serif;
   --sk-monof: var(--font-mono), ui-monospace, monospace;
 }
@@ -227,7 +227,7 @@ a.sk-tile:focus-visible { outline: 2px solid var(--sk-pink); outline-offset: 3px
 .sk-tile .sk-kicker { font-family: var(--sk-monof); font-size: 10px; letter-spacing: .16em;
   text-transform: uppercase; color: var(--sk-faint); display: flex; align-items: center; gap: 7px; }
 .sk-tile .sk-kicker svg { width: 13px; height: 13px; color: var(--sk-pink); }
-.sk-tile h3 { font-family: var(--sk-display); font-weight: 400; margin: 0; line-height: 1; }
+.sk-tile h3 { font-family: var(--sk-display); font-weight: 400; margin: 0; line-height: 1.05; overflow-wrap: anywhere; }
 .sk-tile .sk-sub { color: var(--sk-muted); font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
 .sk-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
 .sk-arrow { width: 32px; height: 32px; border: 1px solid var(--sk-hair-strong); border-radius: 50%;
