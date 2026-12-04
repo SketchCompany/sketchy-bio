@@ -39,6 +39,8 @@ model Profile {
   ogImageUrl             String?
   // Homepage sections: [{ key, enabled }] in display order (lib/home-sections.ts).
   homeSections           Json     @default("[]")
+  // "Über mich" text of the homepage (Markdown), separate from the link-in-bio `bio`. EN in en.homeAbout.
+  homeAbout              String   @default("") @db.Text
   // Google Search Console HTML-tag verification token.
   googleSiteVerification String?
   // English overrides for bio/tagline/heroKicker/topLeft/topRight/ticker items.
@@ -198,4 +200,19 @@ model LabItem {
   en        Json?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// Custom homepage section (title, Markdown text, optional image and button).
+// Order and visibility live in Profile.homeSections as key "block:<id>".
+model HomeBlock {
+  id          String   @id @default(cuid())
+  title       String   @default("")
+  body        String   @default("") @db.Text
+  imageUrl    String?
+  buttonLabel String   @default("")
+  buttonUrl   String?
+  // English overrides for title/body/buttonLabel.
+  en          Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }

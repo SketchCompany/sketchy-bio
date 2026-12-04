@@ -25,7 +25,7 @@ export type DisplayState = {
   toast: { kind: "volume" | "mode" | "lock" | "text"; text?: string; until: number } | null;
   artist: string;
   labels: { tracks: string; noMusic: string; locked: string; tapToPlay: string };
-  fonts: { mono: string; display: string };
+  fonts: { mono: string; display: string; displayStyle?: string };
   levels: Float32Array;
   hasLevels: boolean;
 };
@@ -140,7 +140,7 @@ export function drawDisplay(ctx: CanvasRenderingContext2D, s: DisplayState, now:
   if (!s.track) {
     ctx.textAlign = "center";
     ctx.fillStyle = "#fff";
-    ctx.font = `italic 46px ${disp}`;
+    ctx.font = `${s.fonts.displayStyle || "normal"} 40px ${disp}`;
     ctx.fillText(s.artist, W / 2, H / 2 - 20);
     ctx.font = `500 16px ${mono}`;
     ctx.fillStyle = "rgba(255,255,255,.7)";

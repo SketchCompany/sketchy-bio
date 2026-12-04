@@ -1,12 +1,14 @@
+import Image from "next/image";
 import Link from "next/link";
 import { HeroPlayer } from "@/components/player3d/HeroPlayer";
 import { localePath, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { PlayerTrack } from "@/components/player/types";
 
-export function Hero({ lang, name, kicker, tagline, first, dict }: {
+export function Hero({ lang, name, logoUrl, kicker, tagline, first, dict }: {
   lang: Locale;
   name: string;
+  logoUrl: string | null;
   kicker: string;
   tagline: string;
   first: PlayerTrack | null;
@@ -14,7 +16,9 @@ export function Hero({ lang, name, kicker, tagline, first, dict }: {
 }) {
   return (
     <section className="sk-home-hero" aria-labelledby="sk-hero-title">
-      <div className="sk-hero-bgname" aria-hidden="true">{name}</div>
+      <div className="sk-hero-logo" aria-hidden="true">
+        <Image src={logoUrl || "/sketchy-logo.png"} alt="" fill priority sizes="(max-width: 760px) 125vw, 100vw" />
+      </div>
       <div className="sk-hero-stage">
         <HeroPlayer dict={dict.player} hero={dict.hero} />
       </div>

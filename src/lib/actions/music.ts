@@ -166,14 +166,51 @@ export async function trackStatuses(ids: string[]) {
 
 export async function saveHome(input: unknown) {
   await requireAuth();
-  const d = z.object({ sections: homeSectionsSchema, hero: z.array(z.string()).max(200) }).parse(input);
-  const profile = await prisma.profile.findFirst({ select: { id: true } });
+  const d = z.object({
+    sections: homeSectionsSchema,
+    hero: z.array(z.string()).max(200),
+    about: z.string().max(20000),
+    aboutEn: z.string().max(20000),
+  }).parse(input);
+  const profile = await prisma.profile.findFirst({ select: { id: true, en: true } });
   if (!profile) throw new Error("Kein Profil vorhanden");
+  const en = { ...(profile.en && typeof profile.en === "object" ? (profile.en as Record<string, unknown>) : {}), homeAbout: d.aboutEn };
   await prisma.$transaction([
-    prisma.profile.update({ where: { id: profile.id }, data: { homeSections: d.sections } }),
+    prisma.profile.update({ where: { id: profile.id }, data: { homeSections: d.sections, homeAbout: d.about, en } }),
     prisma.track.updateMany({ where: { inHero: true }, data: { inHero: false } }),
     ...d.hero.map((id, i) => prisma.track.update({ where: { id }, data: { inHero: true, heroOrder: i } })),
   ]);
+  refresh();
+}
+
+const homeBlockSchema = z.object({
+  title: z.string().trim().max(200),
+  body: z.string().max(20000),
+  imageUrl: url.nullish(),
+  buttonLabel: z.string().trim().max(80),
+  buttonUrl: url.nullish(),
+  en: z.object({
+    title: z.string().max(200).optional(),
+    body: z.string().max(20000).optional(),
+    buttonLabel: z.string().max(80).optional(),
+  }).optional(),
+});
+
+/** Create or update a custom homepage section; returns its id. */
+export async function saveHomeBlock(id: string | null, input: unknown) {
+  await requireAuth();
+  const d = homeBlockSchema.parse(input);
+  const data = { ...d, imageUrl: d.imageUrl || null, buttonUrl: d.buttonUrl || null };
+  const block = id
+    ? await prisma.homeBlock.update({ where: { id }, data })
+    : await prisma.homeBlock.create({ data });
+  refresh();
+  return block.id;
+}
+
+export async function deleteHomeBlock(id: string) {
+  await requireAuth();
+  await prisma.homeBlock.delete({ where: { id } });
   refresh();
 }
 

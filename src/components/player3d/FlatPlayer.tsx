@@ -83,7 +83,6 @@ export function FlatPlayer({ device, labels, fonts, dict, interactive }: {
         {key("left", dict.prev, "sk-fp-left", <PlayerGlyph name="prev" size={16} />)}
         {key("center", p.playing ? dict.pause : dict.play, "sk-fp-center", <PlayerGlyph name={p.playing ? "pause" : "play"} size={20} />)}
       </div>
-      <div className="sk-fp-brand" aria-hidden="true">{p.artist}</div>
     </div>
   );
 }

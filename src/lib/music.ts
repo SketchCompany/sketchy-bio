@@ -82,6 +82,11 @@ export const getVideos = cache(async (lang: Locale) => {
   return vs.map((v) => localize(v, ["title"], lang));
 });
 
+export const getHomeBlocks = cache(async (lang: Locale) => {
+  const bs = await prisma.homeBlock.findMany({ orderBy: { createdAt: "asc" } });
+  return bs.map((b) => localize(b, ["title", "body", "buttonLabel"], lang));
+});
+
 export const getLabItems = cache(async (lang: Locale) => {
   const items = await prisma.labItem.findMany({
     where: { isActive: true },

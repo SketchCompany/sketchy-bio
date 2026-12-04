@@ -89,10 +89,15 @@ function Rig({ children, coarse }: { children: React.ReactNode; coarse: boolean 
   const mouse = useRef({ x: 0, y: 0 });
   const drag = useRef({ active: false, lastX: 0, vel: 0, spin: 0 });
   const gl = useThree((s) => s.gl);
+  const still = useRef(false);
 
   useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    still.current = mq.matches;
+    const onMq = () => { still.current = mq.matches; };
+    mq.addEventListener("change", onMq);
     const onMove = (e: PointerEvent) => {
-      if (e.pointerType === "mouse") {
+      if (e.pointerType === "mouse" && !still.current) {
         mouse.current.x = (e.clientX / window.innerWidth) * 2 - 1;
         mouse.current.y = (e.clientY / window.innerHeight) * 2 - 1;
       }
@@ -109,6 +114,7 @@ function Rig({ children, coarse }: { children: React.ReactNode; coarse: boolean 
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onUp);
     return () => {
+      mq.removeEventListener("change", onMq);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
@@ -146,10 +152,11 @@ function Rig({ children, coarse }: { children: React.ReactNode; coarse: boolean 
       }
     }
     const t = state.clock.elapsedTime;
-    const tiltY = coarse ? Math.sin(t * 0.5) * 0.12 : mouse.current.x * 0.34;
-    const tiltX = coarse ? Math.sin(t * 0.37) * 0.05 : mouse.current.y * 0.22;
-    g.rotation.y = THREE.MathUtils.damp(g.rotation.y, d.spin + tiltY, 6, dt);
-    g.rotation.x = THREE.MathUtils.damp(g.rotation.x, tiltX, 6, dt);
+    // Gentle follow: small angles, soft damping, so the player leans rather than snaps.
+    const tiltY = coarse ? Math.sin(t * 0.5) * 0.12 : mouse.current.x * 0.2;
+    const tiltX = coarse ? Math.sin(t * 0.37) * 0.05 : mouse.current.y * 0.12;
+    g.rotation.y = THREE.MathUtils.damp(g.rotation.y, d.spin + tiltY, 4, dt);
+    g.rotation.x = THREE.MathUtils.damp(g.rotation.x, tiltX, 4, dt);
     g.rotation.z = Math.sin(t * 0.6) * 0.012;
     g.position.y = Math.sin(t * 0.9) * 0.05;
   });
@@ -298,14 +305,6 @@ function Device({ device, colors, labels, fonts, artist, coarse }: Props) {
 
   const hitGeos = useMemo(() => WEDGES.map(({ a }) => new THREE.ShapeGeometry(wedgeShape(a, coarse ? 0.34 : 0.38, coarse ? 1.12 : 0.92, Math.PI / 4), 16)), [coarse]);
 
-  const brand = useLabelTexture((ctx, w, h) => {
-    ctx.fillStyle = "rgba(255,255,255,.55)";
-    ctx.font = `italic 400 ${Math.round(h * 0.62)}px ${fonts.display || "serif"}`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(artist, w / 2, h / 2);
-  }, 512, 96, [artist, fonts.display]);
-
   const isDown = (b: DeviceButton) => device.pressed === b;
   const handlers = (b: DeviceButton) => ({ onDown: () => device.down(b), onUp: () => device.up(b), onCancel: device.cancel });
 
@@ -316,15 +315,11 @@ function Device({ device, colors, labels, fonts, artist, coarse }: Props) {
       {/* Face plate */}
       <RoundedBox args={[W - 0.16, H - 0.16, 0.04]} radius={0.17} smoothness={4} position={[0, 0, FRONT - 0.012]} material={faceMat} />
 
-      {/* Display: bezel, backlit LCD, glass */}
+      {/* Display: bezel and backlit LCD (no separate glass plane: it rendered as a dark slab) */}
       <RoundedBox args={[SCREEN_W + 0.18, SCREEN_H + 0.18, 0.04]} radius={0.06} smoothness={3} position={[0, SCREEN_Y, FRONT + 0.01]} material={darkMat} />
       <mesh position={[0, SCREEN_Y, FRONT + 0.032]}>
         <planeGeometry args={[SCREEN_W, SCREEN_H]} />
         <meshBasicMaterial map={screen.tex} toneMapped={false} />
-      </mesh>
-      <mesh position={[0, SCREEN_Y, FRONT + 0.036]} raycast={() => null}>
-        <planeGeometry args={[SCREEN_W + 0.1, SCREEN_H + 0.1]} />
-        <meshPhysicalMaterial transparent opacity={0.12} roughness={0.04} clearcoat={1} color="#ffffff" />
       </mesh>
 
       {/* D-pad */}
@@ -353,12 +348,6 @@ function Device({ device, colors, labels, fonts, artist, coarse }: Props) {
           <Hit {...handlers("center")}><circleGeometry args={[coarse ? 0.36 : 0.34, 40]} /></Hit>
         </group>
       </group>
-
-      {/* Engraved name */}
-      <mesh position={[0, -2.0 + 0.06, FRONT + 0.012]} raycast={() => null}>
-        <planeGeometry args={[1.2, 0.225]} />
-        <meshBasicMaterial map={brand} transparent depthWrite={false} />
-      </mesh>
 
       {/* Volume rocker (right side) */}
       <group position={[W / 2 + 0.01, 0.95, 0]}>

@@ -13,13 +13,14 @@ export const getProfile = cache(async () => prisma.profile.findFirst());
 export const getSite = cache(async (lang: Locale) => {
   const p = await getProfile();
   const name = p?.artistName?.trim() || "Sketchy";
-  const t = (f: "bio" | "tagline" | "heroKicker" | "topLeft" | "topRight") =>
+  const t = (f: "bio" | "homeAbout" | "tagline" | "heroKicker" | "topLeft" | "topRight") =>
     (p ? String(loc(p, f, lang) ?? "") : "").trim();
   const social = (Array.isArray(p?.socialLinks) ? (p!.socialLinks as SocialLink[]) : []).filter((s) => s?.url);
   return {
     profile: p,
     name,
     bio: t("bio"),
+    homeAbout: t("homeAbout"),
     tagline: t("tagline"),
     heroKicker: t("heroKicker"),
     topLeft: t("topLeft"),

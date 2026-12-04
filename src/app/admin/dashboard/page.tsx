@@ -14,13 +14,14 @@ export default async function DashboardPage() {
   const session = await auth();
   if (!session?.user) redirect("/admin/login");
 
-  const [profile, tiles, legal, releases, videos, labItems] = await Promise.all([
+  const [profile, tiles, legal, releases, videos, labItems, homeBlocks] = await Promise.all([
     prisma.profile.findFirst(),
     prisma.bentoGridItem.findMany({ orderBy: { order: "asc" } }),
     prisma.legalPage.findMany(),
     prisma.release.findMany({ orderBy: [{ releaseDate: "desc" }], include: { tracks: { orderBy: { number: "asc" } } } }),
     prisma.video.findMany({ orderBy: { order: "asc" } }),
     prisma.labItem.findMany({ orderBy: { order: "asc" } }),
+    prisma.homeBlock.findMany({ orderBy: { createdAt: "asc" } }),
   ]);
   // Present the legal pages in a stable, sensible order.
   const legalOrder = ["impressum", "datenschutz", "agb"];
@@ -52,6 +53,7 @@ export default async function DashboardPage() {
         releases={releases}
         videos={videos}
         labItems={labItems}
+        homeBlocks={homeBlocks}
         canTranslate={translationEnabled()}
       />
     </div>

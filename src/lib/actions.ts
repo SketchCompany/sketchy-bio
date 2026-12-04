@@ -166,7 +166,10 @@ export async function updateProfile(input: unknown) {
   const data = profileSchema.parse(input);
   const existing = await prisma.profile.findFirst();
   if (existing) {
-    await prisma.profile.update({ where: { id: existing.id }, data });
+    // Merge `en`: other panels keep their own English texts there (e.g. homeAbout).
+    const prevEn = existing.en && typeof existing.en === "object" ? (existing.en as Record<string, unknown>) : {};
+    const en = data.en ? { ...prevEn, ...data.en } : undefined;
+    await prisma.profile.update({ where: { id: existing.id }, data: { ...data, ...(en ? { en } : {}) } });
   } else {
     await prisma.profile.create({ data });
   }

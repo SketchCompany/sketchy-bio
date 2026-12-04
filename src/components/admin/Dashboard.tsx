@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { BentoGridItem, LabItem, LegalPage, Profile, Video } from "@prisma/client";
+import type { BentoGridItem, HomeBlock, LabItem, LegalPage, Profile, Video } from "@prisma/client";
 import { Disc3, FlaskConical, Home, LayoutGrid, Palette, Scale, UserRound, Video as VideoIcon } from "lucide-react";
 import { TilesPanel } from "./TilesPanel";
 import { ProfileForm } from "./ProfileForm";
@@ -11,11 +11,11 @@ import { HomePanel } from "./HomePanel";
 import { ReleasesPanel, type ReleaseRow } from "./ReleasesPanel";
 import { VideosPanel } from "./VideosPanel";
 import { LabPanel } from "./LabPanel";
-import { TranslateContext } from "./i18n-fields";
+import { TranslateContext, enOf } from "./i18n-fields";
 import { resolveHomeSections } from "@/lib/home-sections";
 
 const SECTIONS = [
-  { key: "home", label: "Startseite", icon: Home, desc: "Hero-Player und Reihenfolge der Abschnitte" },
+  { key: "home", label: "Startseite", icon: Home, desc: "Hero-Player, Abschnitte und eigene Texte" },
   { key: "releases", label: "Releases", icon: Disc3, desc: "Singles, EPs, Alben, Titel und Audio" },
   { key: "videos", label: "Videos", icon: VideoIcon, desc: "YouTube-Videos" },
   { key: "lab", label: "Lab", icon: FlaskConical, desc: "Experimentelles Skizzenbuch" },
@@ -28,7 +28,7 @@ const SECTIONS = [
 type Key = (typeof SECTIONS)[number]["key"];
 
 export function Dashboard({
-  profile, tiles, legalPages, releases, videos, labItems, canTranslate,
+  profile, tiles, legalPages, releases, videos, labItems, homeBlocks, canTranslate,
 }: {
   profile: Profile | null;
   tiles: BentoGridItem[];
@@ -36,6 +36,7 @@ export function Dashboard({
   releases: ReleaseRow[];
   videos: Video[];
   labItems: LabItem[];
+  homeBlocks: HomeBlock[];
   canTranslate: boolean;
 }) {
   const [active, setActive] = useState<Key>("home");
@@ -86,7 +87,7 @@ export function Dashboard({
             <h2 className="text-lg font-semibold">{meta.label}</h2>
             <p className="text-sm text-muted-foreground">{meta.desc}</p>
           </header>
-          {active === "home" && <HomePanel sections={resolveHomeSections(profile?.homeSections)} releases={releases} />}
+          {active === "home" && <HomePanel sections={resolveHomeSections(profile?.homeSections, homeBlocks.map((b) => b.id))} releases={releases} blocks={homeBlocks} about={profile?.homeAbout ?? ""} aboutEn={enOf(profile?.en, "homeAbout")} />}
           {active === "releases" && <ReleasesPanel releases={releases} />}
           {active === "videos" && <VideosPanel videos={videos} releases={releases.map((r) => ({ id: r.id, title: r.title }))} />}
           {active === "lab" && <LabPanel items={labItems} tracks={trackOpts} />}

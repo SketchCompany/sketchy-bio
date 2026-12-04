@@ -5,8 +5,10 @@ import { isLocale, localePath, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { pageMetadata } from "@/lib/seo";
 import { getSite } from "@/lib/site";
-import { getHeroQueue, getLabItems, getLatestRelease, getReleases, getVideos, releaseLinks } from "@/lib/music";
-import { resolveHomeSections, type HomeSectionKey } from "@/lib/home-sections";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { getHeroQueue, getHomeBlocks, getLabItems, getLatestRelease, getReleases, getVideos, releaseLinks } from "@/lib/music";
+import { blockIdOf, isFixedKey, resolveHomeSections, type FixedSectionKey } from "@/lib/home-sections";
 import { formatDate } from "@/lib/i18n";
 import { artistLd, discographyLd, videoLd, websiteLd } from "@/lib/structured-data";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -37,13 +39,14 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   if (!isLocale(l)) notFound();
   const lang: Locale = l;
   const dict = getDictionary(lang);
-  const [site, queue, latest, releases, videos, lab] = await Promise.all([
-    getSite(lang), getHeroQueue(lang), getLatestRelease(lang), getReleases(lang), getVideos(lang), getLabItems(lang),
+  const [site, queue, latest, releases, videos, lab, blocks] = await Promise.all([
+    getSite(lang), getHeroQueue(lang), getLatestRelease(lang), getReleases(lang), getVideos(lang), getLabItems(lang), getHomeBlocks(lang),
   ]);
-  const sections = resolveHomeSections(site.profile?.homeSections).filter((s) => s.enabled);
+  const blockById = new Map(blocks.map((b) => [b.id, b]));
+  const sections = resolveHomeSections(site.profile?.homeSections, blocks.map((b) => b.id)).filter((s) => s.enabled);
   const now = new Date();
 
-  const render: Record<HomeSectionKey, () => React.ReactNode> = {
+  const render: Record<FixedSectionKey, () => React.ReactNode> = {
     latest: () => {
       if (!latest) return null;
       const q = streamableQueue(latest, lang);
@@ -115,10 +118,10 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         </section>
       ),
     about: () =>
-      !site.bio ? null : (
+      !site.homeAbout ? null : (
         <section key="about" id="about" className="sk-sec sk-about" aria-labelledby="h-about">
           <h2 className="sk-eyebrow" id="h-about">{dict.sections.about}</h2>
-          <p className="sk-about-text">{site.bio}</p>
+          <div className="sk-about-text"><ReactMarkdown remarkPlugins={[remarkGfm]}>{site.homeAbout}</ReactMarkdown></div>
         </section>
       ),
     links: () => (
@@ -129,6 +132,34 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         </Link>
       </section>
     ),
+  };
+
+  // Custom section: title, Markdown text, optional image and button.
+  const renderBlock = (id: string) => {
+    const b = blockById.get(id);
+    if (!b || !(b.title || b.body || b.imageUrl)) return null;
+    const external = !!b.buttonUrl && /^https?:\/\//i.test(b.buttonUrl);
+    const hId = `h-block-${b.id}`;
+    return (
+      <section key={`block:${b.id}`} id={`block-${b.id}`} className={`sk-sec sk-block${b.imageUrl ? " sk-block-media" : ""}`} aria-labelledby={b.title ? hId : undefined}>
+        {b.imageUrl && (
+          <div className="sk-block-img">
+            <Image src={b.imageUrl} alt="" fill sizes="(max-width: 860px) 92vw, 520px" />
+          </div>
+        )}
+        <div className="sk-block-body">
+          {b.title && <h2 className="sk-h2" id={hId}>{b.title}</h2>}
+          {b.body && <div className="sk-md"><ReactMarkdown remarkPlugins={[remarkGfm]}>{b.body}</ReactMarkdown></div>}
+          {b.buttonUrl && b.buttonLabel && (
+            <div className="sk-actions">
+              <a className="sk-btn sk-btn-primary" href={b.buttonUrl} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+                {b.buttonLabel}{external ? " ↗" : " →"}
+              </a>
+            </div>
+          )}
+        </div>
+      </section>
+    );
   };
 
   const ld = [
@@ -142,9 +173,9 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     <>
       <JsonLd data={ld} />
       <main>
-        <Hero lang={lang} name={site.name} kicker={site.heroKicker} tagline={site.tagline} first={queue[0] ?? null} dict={dict} />
+        <Hero lang={lang} name={site.name} logoUrl={site.logoUrl} kicker={site.heroKicker} tagline={site.tagline} first={queue[0] ?? null} dict={dict} />
         <div id="sk-content" className="sk-wrap sk-home">
-          {sections.map((s) => render[s.key]())}
+          {sections.map((s) => (isFixedKey(s.key) ? render[s.key]() : renderBlock(blockIdOf(s.key) ?? "")))}
           <SiteFooter lang={lang} name={site.name} social={site.social} dict={dict} />
         </div>
       </main>
