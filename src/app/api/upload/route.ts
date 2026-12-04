@@ -4,10 +4,10 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { auth } from "@/lib/auth";
+import { uploadDir } from "@/lib/paths";
 
 export const runtime = "nodejs";
 
-const UPLOAD_DIR = process.env.UPLOAD_DIR || "public/uploads";
 const MAX_MB = Number(process.env.NEXT_PUBLIC_MAX_UPLOAD_MB || "25");
 
 const IMAGE = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
@@ -36,8 +36,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: `Unsupported type: ${file.type}` }, { status: 415 });
   }
 
-  // Absolute UPLOAD_DIR (production, served by Nginx) or relative to the app (dev).
-  const dir = path.isAbsolute(UPLOAD_DIR) ? UPLOAD_DIR : path.join(process.cwd(), UPLOAD_DIR);
+  // Served by src/app/uploads/[file]/route.ts.
+  const dir = uploadDir();
   await mkdir(dir, { recursive: true });
   const buffer = Buffer.from(await file.arrayBuffer());
 

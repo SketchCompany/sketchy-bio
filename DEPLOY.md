@@ -25,7 +25,9 @@ for an empty database and will destroy live content here.
    - `DATABASE_URL` with the password you set, including `connection_limit=5`
    - `AUTH_SECRET` from `openssl rand -base64 32`
    - a real `ADMIN_PASSWORD`
-   - `UPLOAD_DIR="public/uploads"`
+   - `UPLOAD_DIR="storage/uploads"` (default) — uploaded images/videos, served at `/uploads/*` by
+     a route handler. Relative data paths (`UPLOAD_DIR`, `AUDIO_DIR`) resolve against the project
+     root, never `.next/standalone` (which every build wipes), so `storage/` survives deploys.
    - `NEXT_PUBLIC_SITE_URL="https://sketchy.sketch-company.de"` — **required for SEO**: canonical
      URLs, hreflang, sitemap and Open Graph are built from it (otherwise they say `localhost`).
      It is inlined at build time, so rebuild after changing it.

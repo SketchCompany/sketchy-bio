@@ -1,11 +1,11 @@
 import "server-only";
 import path from "node:path";
+import { dataDir } from "@/lib/paths";
 
 // Audio masters and their encrypted HLS renditions live OUTSIDE public/, so
 // nothing here is reachable except through the token-checked stream routes.
 export function audioRoot(): string {
-  const dir = process.env.AUDIO_DIR || "storage/audio";
-  return path.isAbsolute(dir) ? dir : path.join(process.cwd(), dir);
+  return dataDir(process.env.AUDIO_DIR || "storage/audio");
 }
 
 const ID = /^[a-z0-9]{8,40}$/i;

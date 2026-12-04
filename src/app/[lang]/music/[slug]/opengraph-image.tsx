@@ -2,6 +2,7 @@ import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
+import { uploadDir } from "@/lib/paths";
 import { prisma } from "@/lib/prisma";
 import { resolveTheme } from "@/lib/theme";
 
@@ -16,9 +17,7 @@ async function coverDataUrl(url: string | null): Promise<string | null> {
   try {
     let buf: Buffer;
     if (url.startsWith("/uploads/")) {
-      const dir = process.env.UPLOAD_DIR || "public/uploads";
-      const abs = path.isAbsolute(dir) ? dir : path.join(process.cwd(), dir);
-      buf = await readFile(path.join(abs, path.basename(url)));
+      buf = await readFile(path.join(uploadDir(), path.basename(url)));
     } else if (/^https:\/\//.test(url)) {
       buf = Buffer.from(await (await fetch(url)).arrayBuffer());
     } else return null;

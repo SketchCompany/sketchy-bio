@@ -7,6 +7,7 @@ import sharp from "sharp";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { uploadDir } from "@/lib/paths";
 import { homeSectionsSchema } from "@/lib/home-sections";
 import { translateDeToEn, translationEnabled } from "@/lib/translate";
 import { isTrackId, trackDir } from "@/lib/audio/storage";
@@ -101,8 +102,7 @@ export async function deleteRelease(id: string) {
 export async function coverAccent(coverUrl: string) {
   await requireAuth();
   if (!coverUrl.startsWith("/uploads/")) return null;
-  const dir = process.env.UPLOAD_DIR || "public/uploads";
-  const abs = path.isAbsolute(dir) ? dir : path.join(process.cwd(), dir);
+  const abs = uploadDir();
   try {
     const { dominant } = await sharp(path.join(abs, path.basename(coverUrl))).stats();
     let { r, g, b } = dominant;
