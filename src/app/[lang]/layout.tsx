@@ -42,7 +42,6 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/[la
       <body className="min-h-full" suppressHydrationWarning>
         <div className="sk-page sk-site" style={themeStyleVars(site.profile?.theme)}>
           <div className="sk-grain" aria-hidden="true" />
-          <div className="sk-scan" aria-hidden="true" />
           <PlayerProvider queue={queue} artist={site.name}>
             <SiteNav lang={lang} name={site.name} logoUrl={site.logoUrl} dict={dict.nav} />
             {children}

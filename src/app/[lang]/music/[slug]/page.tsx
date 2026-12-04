@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ReactMarkdown from "react-markdown";
+import { FitTitle } from "@/components/site/FitTitle";
 import remarkGfm from "remark-gfm";
 import { prisma } from "@/lib/prisma";
 import { isLocale, localePath, LOCALES } from "@/i18n/config";
@@ -67,12 +68,14 @@ export default async function ReleasePage({ params }: PageProps<"/[lang]/music/[
           <Link href={localePath(lang, "/music")}>← {dict.release.allMusic}</Link>
         </nav>
         <header className="sk-release-head">
-          <div className="sk-release-cover">
-            {r.coverUrl ? <Image src={r.coverUrl} alt={`${r.title} – Cover`} fill priority sizes="(max-width: 860px) 86vw, 420px" /> : <span className="sk-rcard-ph">{r.title.slice(0, 1)}</span>}
+          <div className="sk-release-art">
+            <div className="sk-release-cover">
+              {r.coverUrl ? <Image src={r.coverUrl} alt={`${r.title} – Cover`} fill priority sizes="(max-width: 860px) 86vw, 420px" /> : <span className="sk-rcard-ph">{r.title.slice(0, 1)}</span>}
+            </div>
           </div>
           <div className="sk-release-info">
             <p className="sk-eyebrow">{dict.types[r.type]} · {site.name}</p>
-            <h1 className="sk-h1">{r.title}</h1>
+            <FitTitle as="h1" className="sk-h1 sk-release-title" text={r.title} min={22} max={48} />
             <p className="sk-meta">
               {upcoming ? dict.release.comingSoon : dict.release.out}{" "}
               <time dateTime={r.releaseDate.toISOString()}>{formatDate(r.releaseDate, lang)}</time>

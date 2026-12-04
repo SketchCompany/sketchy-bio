@@ -80,7 +80,7 @@ export function ThemeEditor({ profile }: { profile: Profile | null }) {
           <div style={{ fontSize: 12, letterSpacing: ".2em", textTransform: "uppercase", color: theme.pink }}>
             Producer · Artist
           </div>
-          <div style={{ fontSize: 26, fontFamily: "var(--font-display), serif" }}>Sketchy</div>
+          <div style={{ fontSize: 26, fontFamily: "var(--font-display), sans-serif" }}>Sketchy</div>
           <div style={{ color: theme.muted, fontSize: 13 }}>
             Late-night beats, blown-out drums and tape hiss.
           </div>
@@ -95,11 +95,11 @@ export function ThemeEditor({ profile }: { profile: Profile | null }) {
               }}
             >
               <div style={{ fontSize: 11, color: theme.muted }}>Spotify</div>
-              <div style={{ fontFamily: "var(--font-display), serif", fontSize: 18 }}>Latest drop</div>
+              <div style={{ fontFamily: "var(--font-display), sans-serif", fontSize: 18 }}>Latest drop</div>
             </div>
             <div style={{ borderRadius: 8, padding: 12, minHeight: 74, background: theme.surface, border: `1px solid ${theme.text}18` }}>
               <div style={{ fontSize: 11, color: theme.muted }}>Link</div>
-              <div style={{ fontFamily: "var(--font-display), serif", fontSize: 18 }}>Merch</div>
+              <div style={{ fontFamily: "var(--font-display), sans-serif", fontSize: 18 }}>Merch</div>
             </div>
           </div>
           <div className="flex gap-2 pt-1">

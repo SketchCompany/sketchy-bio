@@ -37,7 +37,7 @@ function readFonts(): DisplayState["fonts"] {
   const cs = getComputedStyle(document.documentElement);
   return {
     mono: cs.getPropertyValue("--font-mono").trim() || "ui-monospace, monospace",
-    display: cs.getPropertyValue("--font-display").trim() || "serif",
+    display: cs.getPropertyValue("--font-display").trim() || "sans-serif",
     displayStyle: cs.getPropertyValue("--sk-display-style").trim() || "normal",
   };
 }
@@ -51,7 +51,7 @@ export function HeroPlayer({ dict, hero }: { dict: Dictionary["player"]; hero: D
   const [ready, setReady] = useState(false);
   const [visible, setVisible] = useState(true);
   const [colors, setColors] = useState<SceneColors | null>(null);
-  const [fonts, setFonts] = useState<DisplayState["fonts"]>({ mono: "ui-monospace, monospace", display: "serif" });
+  const [fonts, setFonts] = useState<DisplayState["fonts"]>({ mono: "ui-monospace, monospace", display: "sans-serif" });
   const [coarse, setCoarse] = useState(false);
   const { setHeroVisible } = p;
 

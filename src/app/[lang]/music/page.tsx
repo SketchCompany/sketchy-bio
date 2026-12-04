@@ -10,6 +10,7 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { Discography } from "@/components/home/Discography";
 import { toSummary } from "@/components/music/summary";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { FitTitle } from "@/components/site/FitTitle";
 
 export const revalidate = 3600;
 
@@ -37,7 +38,7 @@ export default async function MusicPage({ params }: PageProps<"/[lang]/music">) 
       <JsonLd data={[discographyLd(releases, site.name, lang), breadcrumbLd([{ name: site.name, path: "/" }, { name: dict.sections.discography, path: "/music" }], lang)]} />
       <header className="sk-page-head">
         <p className="sk-eyebrow">{site.name}</p>
-        <h1 className="sk-h1">{dict.sections.discography}</h1>
+        <FitTitle as="h1" className="sk-h1" text={dict.sections.discography} min={24} max={69} />
       </header>
       {releases.length ? (
         <Discography

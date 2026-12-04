@@ -152,7 +152,7 @@
   --sk-display-style: normal;
   /* Size multiplier for display headings; BBH Bartle is wide and heavy. */
   --sk-display-scale: .72;
-  --sk-body: var(--font-body), Georgia, serif;
+  --sk-body: var(--font-body), system-ui, sans-serif;
   --sk-monof: var(--font-mono), ui-monospace, monospace;
 }
 
@@ -171,9 +171,6 @@
 .sk-grain { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .07;
   mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-.sk-scan { position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: .35;
-  background: repeating-linear-gradient(0deg, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.22) 2px 3px);
-  mix-blend-mode: multiply; }
 
 /* top bar */
 .sk-top { display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -192,12 +189,14 @@
 .sk-logo-stage::before { top: -1px; background: linear-gradient(180deg, #000 14%, transparent); }
 .sk-logo-stage::after { bottom: -1px; background: linear-gradient(0deg, #000 14%, transparent); }
 
-.sk-kick { font-family: var(--sk-monof); font-size: 11px; letter-spacing: .3em; text-transform: uppercase;
-  color: var(--sk-pink); margin: 6px 0 2px; }
+/* Kicker / eyebrow: the small line above a heading. Calm grey, normal case and spacing. */
+.sk-kick, .sk-eyebrow { font-family: var(--sk-body); font-size: 13px; font-weight: 500; letter-spacing: normal;
+  text-transform: none; color: var(--sk-muted); }
+.sk-kick { margin: 6px 0 2px; }
 .sk-tagline { font-family: var(--sk-display); font-weight: 400; font-size: calc(clamp(22px, 4.4vw, 40px) * var(--sk-display-scale));
-  line-height: 1.1; margin: 14px auto 0; max-width: 22ch; }
+  line-height: 1.28; margin: 14px auto 0; max-width: 22ch; }
 .sk-tagline em { font-style: italic; color: color-mix(in srgb, var(--sk-pink) 70%, var(--sk-text)); }
-.sk-subline { color: var(--sk-muted); max-width: 46ch; margin: 12px auto 0; font-size: 15px; }
+.sk-subline, .sk-bio .sk-subline { color: var(--sk-muted); max-width: 46ch; margin: 12px auto 0; font-size: 15px; text-align: center; }
 
 /* ticker */
 .sk-ticker { position: relative; z-index: 3; margin: 26px 0 22px; border-top: 1px solid var(--sk-hair);
@@ -227,7 +226,7 @@ a.sk-tile:focus-visible { outline: 2px solid var(--sk-pink); outline-offset: 3px
 .sk-tile .sk-kicker { font-family: var(--sk-monof); font-size: 10px; letter-spacing: .16em;
   text-transform: uppercase; color: var(--sk-faint); display: flex; align-items: center; gap: 7px; }
 .sk-tile .sk-kicker svg { width: 13px; height: 13px; color: var(--sk-pink); }
-.sk-tile h3 { font-family: var(--sk-display); font-weight: 400; margin: 0; line-height: 1.05; overflow-wrap: anywhere; }
+.sk-tile h3 { font-family: var(--sk-display); font-weight: 400; margin: 0; line-height: 1.1; overflow-wrap: normal; hyphens: manual; }
 .sk-tile .sk-sub { color: var(--sk-muted); font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
 .sk-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
 .sk-arrow { width: 32px; height: 32px; border: 1px solid var(--sk-hair-strong); border-radius: 50%;

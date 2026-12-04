@@ -1,6 +1,7 @@
 import type { BentoGridItem, TileType } from "@prisma/client";
 import Image from "next/image";
 import { Icon } from "./Icon";
+import { FitTitle } from "@/components/site/FitTitle";
 import { EmbedFacade } from "./EmbedFacade";
 import { TrackedLink } from "./TrackedLink";
 import { embedFit, embedSrc, extractIframeSrc } from "@/lib/embeds";
@@ -56,7 +57,7 @@ function LinkTile({ t, href, iconName }: { t: BentoGridItem; href?: string; icon
       <div className="sk-kicker">
         <Icon name={icon} /> {t.tag || (icon === "bag" ? "Shop" : icon === "calendar" ? "Live" : "Open")}
       </div>
-      <h3 style={{ fontSize: 26 }}>{t.title}</h3>
+      <FitTitle as="h3" text={t.title} min={12} max={22} style={{ fontSize: 22 }} />
       <div className="sk-foot">
         <span className="sk-sub">{t.content}</span>
         <ArrowBtn />
@@ -91,7 +92,7 @@ function TextTile({ t }: { t: BentoGridItem }) {
 function HeaderTile({ t }: { t: BentoGridItem }) {
   return (
     <div className="sk-tile sk-headtile" style={spanStyle(t)}>
-      <h3 style={tileTextStyle(resolveTileStyle(t.style))}>{t.title}</h3>
+      <TileHeading text={t.title} style={tileTextStyle(resolveTileStyle(t.style))} />
       <div className="sk-rule" aria-hidden="true" />
     </div>
   );
@@ -209,4 +210,9 @@ export function BentoGrid({ tiles }: { tiles: BentoGridItem[] }) {
       ))}
     </section>
   );
+}
+
+/** Tile heading sized to its longest word (no mid-word breaks), capped at the configured size. */
+function TileHeading({ text, style }: { text: string; style: React.CSSProperties }) {
+  return <FitTitle as="h3" text={text} min={12} style={style} />;
 }

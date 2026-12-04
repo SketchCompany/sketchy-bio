@@ -12,6 +12,7 @@ import { blockIdOf, isFixedKey, resolveHomeSections, type FixedSectionKey } from
 import { formatDate } from "@/lib/i18n";
 import { artistLd, discographyLd, videoLd, websiteLd } from "@/lib/structured-data";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { FitTitle } from "@/components/site/FitTitle";
 import { Hero } from "@/components/home/Hero";
 import { Discography } from "@/components/home/Discography";
 import { LabBoard } from "@/components/home/LabBoard";
@@ -54,12 +55,14 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       const links = releaseLinks(latest);
       return (
         <section key="latest" id="latest" className="sk-sec sk-latest" style={{ "--acc": latest.accent } as React.CSSProperties} aria-labelledby="h-latest">
-          <div className="sk-latest-cover">
-            {latest.coverUrl && <Image src={latest.coverUrl} alt={`${latest.title} – Cover`} fill sizes="(max-width: 860px) 90vw, 460px" />}
+          <div className="sk-latest-art">
+            <div className="sk-latest-cover">
+              {latest.coverUrl && <Image src={latest.coverUrl} alt={`${latest.title} – Cover`} fill sizes="(max-width: 860px) 90vw, 460px" />}
+            </div>
           </div>
           <div className="sk-latest-body">
             <p className="sk-eyebrow" id="h-latest">{dict.sections.latest} · {dict.types[latest.type]}</p>
-            <h2 className="sk-h2">{latest.title}</h2>
+            <FitTitle as="h2" className="sk-h2" text={latest.title} min={22} max={46} />
             <p className="sk-meta">
               {upcoming ? dict.release.comingSoon : dict.release.out}{" "}
               <time dateTime={latest.releaseDate.toISOString()}>{formatDate(latest.releaseDate, lang)}</time>

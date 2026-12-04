@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { FitTitle } from "@/components/site/FitTitle";
 import { useState } from "react";
 import { PlayButton } from "@/components/music/PlayButton";
 import type { ReleaseSummary } from "@/components/music/ReleaseSummary";
@@ -60,7 +61,7 @@ function TiltCard({ r, playLabel }: { r: ReleaseSummary; playLabel: string }) {
           <PlayButton track={r.queue[0]} queue={r.queue} label={`${playLabel}: ${r.title}`} className="sk-rcard-play" size={18} />
         )}
       </div>
-      <h3><Link href={r.href} className="sk-stretch">{r.title}</Link></h3>
+      <FitTitle as="h3" text={r.title} min={11} max={20}><Link href={r.href} className="sk-stretch">{r.title}</Link></FitTitle>
       <p className="sk-meta">{r.typeLabel} · {r.year}</p>
     </article>
   );

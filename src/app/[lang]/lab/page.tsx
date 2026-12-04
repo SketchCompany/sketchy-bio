@@ -7,6 +7,7 @@ import { getSite } from "@/lib/site";
 import { getLabItems } from "@/lib/music";
 import { LabBoard } from "@/components/home/LabBoard";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { FitTitle } from "@/components/site/FitTitle";
 
 export const revalidate = 3600;
 
@@ -27,7 +28,7 @@ export default async function LabPage({ params }: PageProps<"/[lang]/lab">) {
     <main className="sk-wrap sk-subpage">
       <header className="sk-page-head">
         <p className="sk-eyebrow">{site.name}</p>
-        <h1 className="sk-h1">{dict.lab.title}</h1>
+        <FitTitle as="h1" className="sk-h1" text={dict.lab.title} min={24} max={69} />
         <p className="sk-meta">{dict.lab.intro}</p>
       </header>
       <LabBoard items={items} playLabel={dict.lab.play} dragHint={dict.lab.drag} />

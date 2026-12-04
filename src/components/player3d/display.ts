@@ -101,7 +101,7 @@ export function drawDisplay(ctx: CanvasRenderingContext2D, s: DisplayState, now:
   // Before the first play the element has no duration yet: use the stored one.
   if (!(s.duration > 0) && s.track?.durationSec) s = { ...s, duration: s.track.durationSec };
   const mono = s.fonts.mono || "ui-monospace, monospace";
-  const disp = s.fonts.display || "serif";
+  const disp = s.fonts.display || "sans-serif";
 
   // Backlit LCD: accent-tinted gradient.
   const bg = ctx.createLinearGradient(0, 0, W, H);
