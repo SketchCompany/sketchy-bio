@@ -13,8 +13,7 @@
   text-decoration: none; cursor: pointer; transition: transform .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease; }
 .sk-btn:hover { border-color: var(--sk-pink); transform: translateY(-1px); }
 .sk-btn:active { transform: translateY(0) scale(.98); }
-.sk-btn-primary { background: var(--sk-pink); border-color: var(--sk-pink); color: #fff;
-  box-shadow: 0 10px 30px -10px color-mix(in srgb, var(--sk-pink) 70%, transparent); }
+.sk-btn-primary { background: var(--sk-pink); border-color: var(--sk-pink); color: #fff; }
 .sk-btn-primary:hover { background: color-mix(in srgb, var(--sk-pink) 85%, #fff); }
 .sk-btn-ghost { background: color-mix(in srgb, var(--sk-surface) 70%, transparent); }
 
@@ -219,7 +218,14 @@
 .sk-countdown b { font-family: var(--sk-num); font-size: 26px; font-weight: 500; color: var(--sk-text); }
 .sk-countdown small { font-family: var(--sk-body); font-size: 11px; color: var(--sk-muted); }
 .sk-platforms { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 0; padding: 0; }
-.sk-platforms .sk-chip { min-height: 40px; }
+/* icon-only store links: official marks in muted mono, brand colour on hover / focus */
+.sk-store { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--sk-muted);
+  border: 1px solid var(--sk-hair-strong); text-decoration: none; transition: color .16s ease, border-color .16s ease, background-color .16s ease; }
+.sk-store svg { width: 20px; height: 20px; }
+.sk-store:hover, .sk-store:focus-visible { color: var(--brand, var(--sk-text)); border-color: color-mix(in srgb, var(--brand, var(--sk-text)) 60%, transparent);
+  background: color-mix(in srgb, var(--brand, var(--sk-text)) 10%, transparent); }
+.sk-platforms-compact .sk-store { width: 38px; height: 38px; }
+.sk-platforms-compact .sk-store svg { width: 18px; height: 18px; }
 @media (max-width: 860px) { .sk-latest { grid-template-columns: 1fr; } .sk-latest-art { max-width: 520px; } }
 
 /* discography */
@@ -338,7 +344,7 @@
   display: grid; place-items: center; cursor: pointer; transition: all .15s ease; }
 .sk-track-play:hover, .sk-track-play[data-playing="true"] { background: var(--acc, var(--sk-pink)); border-color: var(--acc, var(--sk-pink)); color: #fff; }
 .sk-track-play[data-disabled="true"] { opacity: .25; cursor: default; }
-.sk-tt { font-size: 17px; }
+.sk-tt { font-size: 12px; } /* same size as track number and duration */
 .sk-td { font-family: var(--sk-num); font-size: 12px; color: var(--sk-faint); }
 .sk-lyrics { grid-column: 3 / -1; }
 .sk-lyrics summary { font-family: var(--sk-body); font-size: 13px; font-weight: 500; color: var(--sk-muted); cursor: pointer; padding: 4px 0; }
