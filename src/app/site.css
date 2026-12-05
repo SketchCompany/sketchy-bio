@@ -32,12 +32,17 @@
 .sk-nav { position: fixed; inset: 0 0 auto; z-index: 70; height: var(--nav-h); display: flex; align-items: center;
   justify-content: space-between; gap: 16px; padding: 0 clamp(16px, 4vw, 34px); transition: background .25s ease, border-color .25s ease; border-bottom: 1px solid transparent; }
 /* frosted-glass layer lives on ::before: a backdrop-filter on .sk-nav itself would
-   become the containing block for the fixed mobile menu and trap it in the bar */
-.sk-nav::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .25s ease;
-  background: linear-gradient(rgba(255,255,255,.07), rgba(255,255,255,.035)), color-mix(in srgb, var(--sk-background) 38%, transparent);
-  backdrop-filter: blur(26px) saturate(1.5) brightness(1.08); -webkit-backdrop-filter: blur(26px) saturate(1.5) brightness(1.08); }
-.sk-nav[data-scrolled="true"] { border-color: rgba(255,255,255,.09); }
-.sk-nav[data-scrolled="true"]::before { opacity: 1; }
+   become the containing block for the fixed mobile menu and trap it in the bar.
+   Never fade this layer via opacity: WebKit drops the backdrop blur on an element whose
+   own opacity animates. Animate the tint and the filter itself instead.
+   Keep -webkit-backdrop-filter BEFORE backdrop-filter: Lightning CSS merges the two and
+   keeps only the last one, and Chrome ignores the prefixed form. */
+.sk-nav::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-color: transparent; -webkit-backdrop-filter: blur(0) saturate(1); backdrop-filter: blur(0) saturate(1);
+  transition: background-color .25s ease, -webkit-backdrop-filter .25s ease, backdrop-filter .25s ease; }
+.sk-nav[data-scrolled="true"] { border-color: rgba(255,255,255,.08); }
+.sk-nav[data-scrolled="true"]::before { background-color: color-mix(in srgb, var(--sk-background) 62%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6); }
 .sk-nav-brand { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none;
   font-family: var(--sk-display); font-size: calc(24px * var(--sk-display-scale)); font-style: var(--sk-display-style); }
 .sk-nav-links { display: flex; align-items: center; gap: clamp(14px, 2.4vw, 30px); }
@@ -155,9 +160,11 @@
 .sk-mini { position: fixed; z-index: 65; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); width: min(680px, calc(100vw - 20px));
   transform: translate(-50%, calc(100% + 30px)); display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 8px;
   border-radius: 16px; border: 1px solid var(--sk-hair-strong); overflow: hidden;
-  background: linear-gradient(rgba(255,255,255,.09), rgba(255,255,255,.04)), color-mix(in srgb, var(--sk-surface) 42%, transparent);
-  backdrop-filter: blur(26px) saturate(1.5) brightness(1.08); -webkit-backdrop-filter: blur(26px) saturate(1.5) brightness(1.08);
-  box-shadow: 0 20px 50px -20px #000, 0 0 0 1px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.1); transition: transform .45s cubic-bezier(.2,.9,.25,1.15); }
+  box-shadow: 0 20px 50px -20px #000, 0 0 0 1px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.06); transition: transform .45s cubic-bezier(.2,.9,.25,1.15); }
+/* dark frosted glass on its own layer, so the slide-in transform never interferes with the blur */
+.sk-mini::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+  background-color: color-mix(in srgb, var(--sk-surface) 45%, rgba(0,0,0,.6));
+  -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); }
 .sk-mini[data-show="true"] { transform: translate(-50%, 0); }
 .sk-mini-bar { position: absolute; left: 0; top: 0; height: 2px; background: var(--acc, var(--sk-pink)); transition: width .25s linear; }
 .sk-mini-meta { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1; text-decoration: none; }
