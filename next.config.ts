@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
     // Uploaded media lives under storage/uploads, served at /uploads by a route handler.
     remotePatterns: [{ protocol: "https", hostname: "**" }],
   },
+  // Crawlers and old browsers ask for /favicon.ico; serve the square PNG icon.
+  async redirects() {
+    return [{ source: "/favicon.ico", destination: "/icon-48.png", permanent: true }];
+  },
   // German is the default locale and lives at unprefixed URLs: serve them from
   // the internal /de tree. Done here rather than in proxy.ts, because a proxy
   // rewrite behind the Cloudflare Tunnel is treated as an external https fetch.

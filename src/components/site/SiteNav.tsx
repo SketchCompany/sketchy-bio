@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { localePath, stripLocale, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
 
-export function SiteNav({ lang, name, logoUrl, dict }: { lang: Locale; name: string; logoUrl: string | null; dict: Dictionary["nav"] }) {
+export function SiteNav({ lang, name, logoUrl, dict, hasVideos }: { lang: Locale; name: string; logoUrl: string | null; dict: Dictionary["nav"]; hasVideos: boolean }) {
   const pathname = usePathname();
   const { path } = stripLocale(pathname);
   // The menu belongs to the page it was opened on, so navigating closes it.
@@ -35,7 +35,8 @@ export function SiteNav({ lang, name, logoUrl, dict }: { lang: Locale; name: str
 
   const items = [
     { href: "/music", label: dict.music },
-    { href: "/#videos", label: dict.videos },
+    // The homepage only renders #videos when there are videos.
+    ...(hasVideos ? [{ href: "/#videos", label: dict.videos }] : []),
     { href: "/lab", label: dict.lab },
     { href: "/bio", label: dict.bio },
   ];

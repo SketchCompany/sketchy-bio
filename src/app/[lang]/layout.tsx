@@ -6,7 +6,7 @@ import { getSite } from "@/lib/site";
 import { resolveTheme, themeStyleVars } from "@/lib/theme";
 import { isLocale, LOCALES } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
-import { getHeroQueue } from "@/lib/music";
+import { getHeroQueue, getVideos } from "@/lib/music";
 import { PlayerProvider } from "@/components/player/PlayerProvider";
 import { MiniPlayer } from "@/components/player/MiniPlayer";
 import { SiteNav } from "@/components/site/SiteNav";
@@ -34,7 +34,7 @@ export const viewport: Viewport = { themeColor: "#000000", colorScheme: "dark" }
 export default async function SiteLayout({ children, params }: LayoutProps<"/[lang]">) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
-  const [site, queue] = await Promise.all([getSite(lang), getHeroQueue(lang)]);
+  const [site, queue, videos] = await Promise.all([getSite(lang), getHeroQueue(lang), getVideos(lang)]);
   const dict = getDictionary(lang);
   // Paint the canvas behind the page too, so Mac overscroll / rubber-banding shows black, not white.
   const canvas = resolveTheme(site.profile?.theme).background;
@@ -46,7 +46,7 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/[la
         <div className="sk-page sk-site" style={themeStyleVars(site.profile?.theme)}>
           <div className="sk-grain" aria-hidden="true" />
           <PlayerProvider queue={queue} artist={site.name}>
-            <SiteNav lang={lang} name={site.name} logoUrl={site.logoUrl} dict={dict.nav} />
+            <SiteNav lang={lang} name={site.name} logoUrl={site.logoUrl} dict={dict.nav} hasVideos={videos.length > 0} />
             {children}
             <MiniPlayer dict={dict.player} />
             <PageCurtain logoUrl={site.logoUrl || "/sketchy-logo-mark.png"} loadingLabel={dict.hero.loading} />

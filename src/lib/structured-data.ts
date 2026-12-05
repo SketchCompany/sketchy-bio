@@ -11,16 +11,53 @@ export function artistId() {
   return `${absUrl("/")}#artist`;
 }
 
-export function artistLd(o: { name: string; description: string; image: string; social: SocialLink[]; lang: Locale; genre?: string }) {
+/**
+ * Links that point at a single release/track/playlist rather than the artist.
+ * They belong on the release's MusicAlbum, not in the artist's `sameAs`.
+ */
+const NON_PROFILE = /\/(album|albums|track|playlist|sets|watch)\b|[?&](list|v)=/i;
+
+/** Drop share-tracking params (?si=…) so sameAs stays a stable identifier. */
+function cleanProfileUrl(u: string): string {
+  try {
+    const url = new URL(u);
+    for (const k of ["si", "utm_source", "utm_medium", "utm_campaign", "igsh"]) url.searchParams.delete(k);
+    return url.toString().replace(/\?$/, "");
+  } catch {
+    return u;
+  }
+}
+
+export function artistProfileUrls(social: SocialLink[]): string[] {
+  const urls = social
+    .map((s) => s.url)
+    .filter((u) => /^https?:\/\//.test(u) && !NON_PROFILE.test(u))
+    .map(cleanProfileUrl);
+  return Array.from(new Set(urls));
+}
+
+export function artistLd(o: {
+  name: string;
+  description: string;
+  image: string;
+  social: SocialLink[];
+  lang: Locale;
+  genres?: string[];
+  location?: string;
+  alternateNames?: string[];
+}) {
   return {
     "@context": "https://schema.org",
     "@type": "MusicGroup",
     "@id": artistId(),
     name: o.name,
+    alternateName: o.alternateNames?.length ? o.alternateNames : undefined,
     description: o.description || undefined,
     url: absUrl(localePath(o.lang, "/")),
     image: absUrl(o.image),
-    sameAs: o.social.map((s) => s.url).filter((u) => /^https?:\/\//.test(u)),
+    genre: o.genres?.length ? o.genres : undefined,
+    foundingLocation: o.location ? { "@type": "Place", name: o.location } : undefined,
+    sameAs: artistProfileUrls(o.social),
   };
 }
 
@@ -29,6 +66,8 @@ export function websiteLd(name: string, lang: Locale) {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name,
+    // Fallback Google may use as the site name if it doesn't accept `name`.
+    alternateName: ["Sketchy Artist"],
     url: absUrl(localePath(lang, "/")),
     inLanguage: lang,
     publisher: { "@id": artistId() },

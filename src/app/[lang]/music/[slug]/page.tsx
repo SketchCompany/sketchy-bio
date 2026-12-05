@@ -38,7 +38,8 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/music/[slu
   const r = data.release;
   const dict = getDictionary(lang);
   const plain = r.description.replace(/[#*_>`[\]()]/g, "").replace(/\s+/g, " ").trim();
-  const desc = `${r.title} – ${dict.types[r.type]} ${site.name} (${r.releaseDate.getFullYear()}). ${plain}`.slice(0, 180);
+  const genre = site.genres.length ? ` · ${site.genres.slice(0, 3).join(", ")}` : "";
+  const desc = `${r.title} – ${dict.types[r.type]} ${dict.meta.by} ${site.name} (${r.releaseDate.getFullYear()})${genre}. ${plain}`.slice(0, 180).trim();
   return pageMetadata({ lang, path: `/music/${r.slug}`, title: `${r.title} (${dict.types[r.type]})`, description: desc, ogType: "music.album", ownImage: true });
 }
 

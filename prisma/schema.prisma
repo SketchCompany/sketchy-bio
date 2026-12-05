@@ -43,6 +43,11 @@ model Profile {
   homeAbout              String   @default("") @db.Text
   // Google Search Console HTML-tag verification token.
   googleSiteVerification String?
+  // SEO entity facts (schema.org MusicGroup): comma-separated genres, home town,
+  // and other names the artist is known by (e.g. the "sketjy" handle).
+  genres                 String   @default("")
+  location               String   @default("")
+  alternateNames         String   @default("")
   // English overrides for bio/tagline/heroKicker/topLeft/topRight/ticker items.
   en                     Json?
   updatedAt              DateTime @default(now()) @updatedAt

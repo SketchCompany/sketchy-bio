@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { getSite } from "@/lib/site";
 import { DEFAULT_LOCALE, LOCALES, localePath, OG_LOCALE, type Locale } from "@/i18n/config";
 
-const FALLBACK_IMAGE = "/sketchy-logo.png";
 
 export function siteUrl(): string {
   return (process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXTAUTH_URL ?? "http://localhost:3000").replace(/\/$/, "");
@@ -33,7 +32,6 @@ export async function baseSiteMetadata(lang: Locale): Promise<Metadata> {
   const site = await getSite(lang);
   const { name } = site;
   const description = (site.tagline || site.bio || DEFAULT_DESC[lang]).slice(0, 200);
-  const icon = site.logoUrl && /\.(png|jpe?g|webp|svg|ico|gif|avif)(\?|$)/i.test(site.logoUrl) ? site.logoUrl : FALLBACK_IMAGE;
   const socials = site.social.map((s) => s.label?.trim()).filter(Boolean) as string[];
   const verification = site.profile?.googleSiteVerification?.trim();
   return {
@@ -45,7 +43,15 @@ export async function baseSiteMetadata(lang: Locale): Promise<Metadata> {
     creator: name,
     publisher: name,
     keywords: Array.from(new Set([name, `${name} music`, "music", "artist", "producer", "new music", ...socials])),
-    icons: { icon, apple: icon },
+    // Square icons (scripts/make-icons.mjs): Google drops non-square favicons from results.
+    icons: {
+      icon: [
+        { url: "/icon-48.png", sizes: "48x48", type: "image/png" },
+        { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+        { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      ],
+      apple: { url: "/apple-icon.png", sizes: "180x180" },
+    },
     openGraph: {
       type: "website",
       siteName: name,
@@ -84,7 +90,9 @@ export async function pageMetadata(opts: {
   const site = await getSite(opts.lang);
   const url = localePath(opts.lang, opts.path);
   const title = opts.absoluteTitle ?? opts.title ?? site.name;
-  const description = (opts.description || (base.description as string)).slice(0, 200);
+  // Shared links show only og:title, so subpages carry the brand there too.
+  const shareTitle = opts.absoluteTitle || !opts.title ? title : `${opts.title} · ${site.name}`;
+  const description = (opts.description || (base.description as string)).slice(0, 200).trim();
   const images = opts.ownImage ? undefined : [{ url: opts.image || site.ogImage, alt: opts.imageAlt ?? title }];
   // A route with its own opengraph-image file must not inherit the profile image.
   const { images: _ogImages, ...ogBase } = (base.openGraph ?? {}) as Record<string, unknown>;
@@ -98,11 +106,11 @@ export async function pageMetadata(opts: {
     openGraph: {
       ...ogBase,
       type: (opts.ogType === "music.album" || opts.ogType === "music.song" ? "music.album" : "website") as "website",
-      title,
+      title: shareTitle,
       description,
       url,
       ...(images ? { images } : {}),
     },
-    twitter: { ...twBase, card: "summary_large_image", title, description, ...(images ? { images: images.map((i) => i.url) } : {}) },
+    twitter: { ...twBase, card: "summary_large_image", title: shareTitle, description, ...(images ? { images: images.map((i) => i.url) } : {}) },
   };
 }

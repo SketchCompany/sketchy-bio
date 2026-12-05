@@ -49,6 +49,9 @@ export function ProfileForm({ profile }: { profile: Profile | null }) {
     Array.isArray((en as { tickerItems?: string[] } | null)?.tickerItems) ? (en as { tickerItems: string[] }).tickerItems.join("\n") : "",
   );
   const [verification, setVerification] = useState(profile?.googleSiteVerification ?? "");
+  const [genres, setGenres] = useState(profile?.genres ?? "");
+  const [location, setLocation] = useState(profile?.location ?? "");
+  const [alternateNames, setAlternateNames] = useState(profile?.alternateNames ?? "");
 
   const setTicker = (i: number, value: string) =>
     setTickerItems((items) => items.map((it, idx) => (idx === i ? value : it)));
@@ -86,6 +89,7 @@ export function ProfileForm({ profile }: { profile: Profile | null }) {
         },
         socialLinks: social.filter((s) => s.label && s.url),
         googleSiteVerification: verification.trim() || null,
+        genres, location, alternateNames,
         en: {
           heroKicker: heroKickerEn, tagline: taglineEn, bio: bioEn, topLeft: topLeftEn, topRight: topRightEn,
           tickerItems: tickerEn.split("\n").map((x) => x.trim()).filter(Boolean),
@@ -134,6 +138,21 @@ export function ProfileForm({ profile }: { profile: Profile | null }) {
           <Input id="p-gsv" value={verification} onChange={(e) => setVerification(e.target.value)} placeholder="z. B. AbC123…" className="font-mono" />
           <p className="text-xs text-muted-foreground">
             In der Search Console „URL-Präfix“ → „HTML-Tag“ wählen, den Code hier eintragen, speichern, dann dort „Bestätigen“ klicken und <code>/sitemap.xml</code> einreichen.
+          </p>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="p-genres" className="text-xs text-muted-foreground">Genres (kommagetrennt, die ersten zwei landen im Seitentitel)</Label>
+          <Input id="p-genres" value={genres} onChange={(e) => setGenres(e.target.value)} placeholder="Indie, Electronic, Neo-Psychedelic, Synth-Pop" />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="p-loc" className="text-xs text-muted-foreground">Herkunft (Stadt, Land)</Label>
+          <Input id="p-loc" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Lübeck, Germany" />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="p-alt" className="text-xs text-muted-foreground">Auch bekannt als (kommagetrennt, z. B. Handles)</Label>
+          <Input id="p-alt" value={alternateNames} onChange={(e) => setAlternateNames(e.target.value)} placeholder="sketjy" />
+          <p className="text-xs text-muted-foreground">
+            Hilft Google, „Sketchy“ als Künstler vom englischen Wort zu unterscheiden (strukturierte Daten).
           </p>
         </div>
       </div>

@@ -149,6 +149,9 @@ const profileSchema = z.object({
   ticker: tickerSchema.default({ enabled: true, speedSec: 26, items: [] }),
   socialLinks: socialSchema.default([]),
   googleSiteVerification: z.string().trim().max(200).optional().nullable(),
+  genres: z.string().trim().max(300).default(""),
+  location: z.string().trim().max(120).default(""),
+  alternateNames: z.string().trim().max(300).default(""),
   en: z
     .object({
       heroKicker: z.string().max(120).optional(),

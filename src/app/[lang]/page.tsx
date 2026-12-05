@@ -33,7 +33,13 @@ export async function generateMetadata({ params }: PageProps<"/[lang]">): Promis
   const site = await getSite(lang);
   const desc = [site.tagline, site.bio].filter(Boolean).join(" – ");
   const dict = getDictionary(lang);
-  return pageMetadata({ lang, path: "/", absoluteTitle: `${site.name} – ${dict.meta.homeTitle}`, description: desc || undefined, ogType: "profile" });
+  return pageMetadata({ lang, path: "/", absoluteTitle: homeTitle(site.name, site.genres, dict.meta.homeTitle), description: desc || undefined, ogType: "profile" });
+}
+
+/** "Sketchy – Indie & Electronic · Offizielle Website": genres make the brand name unambiguous. */
+function homeTitle(name: string, genres: string[], suffix: string) {
+  const g = genres.slice(0, 2).join(" & ");
+  return g ? `${name} – ${g} · ${suffix}` : `${name} – ${suffix}`;
 }
 
 export default async function HomePage({ params }: PageProps<"/[lang]">) {
@@ -171,7 +177,10 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   };
 
   const ld = [
-    artistLd({ name: site.name, description: site.bio || site.tagline, image: site.ogImage, social: site.social, lang }),
+    artistLd({
+      name: site.name, description: site.bio || site.tagline, image: site.ogImage, social: site.social, lang,
+      genres: site.genres, location: site.location, alternateNames: site.alternateNames,
+    }),
     websiteLd(site.name, lang),
     ...(releases.length ? [discographyLd(releases, site.name, lang)] : []),
     ...videos.map((v) => videoLd(v, site.name)).filter((x): x is NonNullable<typeof x> => !!x),

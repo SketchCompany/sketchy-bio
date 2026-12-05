@@ -28,6 +28,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...releases.flatMap((r) => entry(`/music/${r.slug}`, r.updatedAt, 0.8, "monthly", r.coverUrl ? [r.coverUrl] : undefined)),
     ...entry("/lab", latest, 0.5, "monthly"),
     ...entry("/bio", latest, 0.6, "weekly"),
-    ...["/impressum", "/datenschutz", "/agb"].map((p) => ({ url: absUrl(p), lastModified: profile?.updatedAt ?? new Date(), changeFrequency: "yearly" as const, priority: 0.2 })),
+    ...["/impressum"].map((p) => ({ url: absUrl(p), lastModified: profile?.updatedAt ?? new Date(), changeFrequency: "yearly" as const, priority: 0.2 })),
   ];
 }
