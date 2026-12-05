@@ -37,6 +37,7 @@ function readFonts(): DisplayState["fonts"] {
   const cs = getComputedStyle(document.documentElement);
   return {
     mono: cs.getPropertyValue("--font-mono").trim() || "ui-monospace, monospace",
+    body: cs.getPropertyValue("--font-body").trim() || "system-ui, sans-serif",
     display: cs.getPropertyValue("--font-display").trim() || "sans-serif",
     displayStyle: cs.getPropertyValue("--sk-display-style").trim() || "normal",
   };

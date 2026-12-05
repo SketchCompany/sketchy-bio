@@ -25,7 +25,7 @@ export type DisplayState = {
   toast: { kind: "volume" | "mode" | "lock" | "text"; text?: string; until: number } | null;
   artist: string;
   labels: { tracks: string; noMusic: string; locked: string; tapToPlay: string };
-  fonts: { mono: string; display: string; displayStyle?: string };
+  fonts: { mono: string; display: string; displayStyle?: string; body?: string };
   levels: Float32Array;
   hasLevels: boolean;
 };
@@ -100,7 +100,8 @@ export function drawDisplay(ctx: CanvasRenderingContext2D, s: DisplayState, now:
   const accent = s.track?.release.accent || "#C21A83";
   // Before the first play the element has no duration yet: use the stored one.
   if (!(s.duration > 0) && s.track?.durationSec) s = { ...s, duration: s.track.durationSec };
-  const mono = s.fonts.mono || "ui-monospace, monospace";
+  const mono = s.fonts.mono || "ui-monospace, monospace"; // numbers only
+  const body = s.fonts.body || "system-ui, sans-serif";
   const disp = s.fonts.display || "sans-serif";
 
   // Backlit LCD: accent-tinted gradient.
@@ -142,20 +143,20 @@ export function drawDisplay(ctx: CanvasRenderingContext2D, s: DisplayState, now:
     ctx.fillStyle = "#fff";
     ctx.font = `${s.fonts.displayStyle || "normal"} 30px ${disp}`;
     ctx.fillText(s.artist, W / 2, H / 2 - 20);
-    ctx.font = `500 16px ${mono}`;
+    ctx.font = `500 16px ${body}`;
     ctx.fillStyle = "rgba(255,255,255,.7)";
     ctx.fillText(s.labels.noMusic.toUpperCase(), W / 2, H / 2 + 30);
     ctx.textAlign = "left";
-    drawOverlay(ctx, s, now, accent, mono);
+    drawOverlay(ctx, s, now, accent, mono, body);
     return;
   }
 
-  if (s.view === "menu") drawMenu(ctx, s, accent, mono);
-  else drawNow(ctx, s, now, accent, mono, disp);
-  drawOverlay(ctx, s, now, accent, mono);
+  if (s.view === "menu") drawMenu(ctx, s, accent, mono, body);
+  else drawNow(ctx, s, now, accent, mono, disp, body);
+  drawOverlay(ctx, s, now, accent, mono, body);
 }
 
-function drawNow(ctx: CanvasRenderingContext2D, s: DisplayState, now: number, accent: string, mono: string, disp: string) {
+function drawNow(ctx: CanvasRenderingContext2D, s: DisplayState, now: number, accent: string, mono: string, disp: string, body: string) {
   const W = DISPLAY_W;
   const t = s.track!;
   // Cover.
@@ -211,7 +212,7 @@ function drawNow(ctx: CanvasRenderingContext2D, s: DisplayState, now: number, ac
     ctx.fillText(title, tx - off + span, 112);
   } else ctx.fillText(title, tx, 112);
   ctx.restore();
-  ctx.font = `500 17px ${mono}`;
+  ctx.font = `500 17px ${body}`;
   ctx.fillStyle = "rgba(255,255,255,.85)";
   ctx.fillText(ellipsize(ctx, s.artist, tw), tx, 148);
   const rel = releaseSuffix(t);
@@ -221,7 +222,7 @@ function drawNow(ctx: CanvasRenderingContext2D, s: DisplayState, now: number, ac
   }
   if (s.loading || s.error) {
     ctx.fillStyle = s.error ? "#FF9DB5" : "rgba(255,255,255,.7)";
-    ctx.font = `600 13px ${mono}`;
+    ctx.font = `600 13px ${body}`;
     ctx.fillText(s.error ? "STREAM ERROR" : "BUFFERING" + ".".repeat(Math.floor(now / 300) % 4), tx, 196);
   }
 
@@ -263,10 +264,10 @@ function drawNow(ctx: CanvasRenderingContext2D, s: DisplayState, now: number, ac
   ctx.textAlign = "left";
 }
 
-function drawMenu(ctx: CanvasRenderingContext2D, s: DisplayState, accent: string, mono: string) {
+function drawMenu(ctx: CanvasRenderingContext2D, s: DisplayState, accent: string, mono: string, body: string) {
   const W = DISPLAY_W;
   ctx.fillStyle = "rgba(255,255,255,.95)";
-  ctx.font = `700 15px ${mono}`;
+  ctx.font = `700 15px ${body}`;
   ctx.textBaseline = "middle";
   ctx.fillText(s.labels.tracks.toUpperCase(), 18, 56);
   const rowH = 44;
@@ -287,7 +288,7 @@ function drawMenu(ctx: CanvasRenderingContext2D, s: DisplayState, accent: string
     ctx.fillStyle = sel ? "#fff" : "rgba(255,255,255,.82)";
     ctx.font = `600 14px ${mono}`;
     ctx.fillText((i + 1).toString().padStart(2, "0"), 22, y + rowH / 2 - 2);
-    ctx.font = `500 19px ${mono}`;
+    ctx.font = `500 19px ${body}`;
     ctx.fillText(ellipsize(ctx, t.title, W - 150), 60, y + rowH / 2 - 2);
     if (i === s.index && s.playing) icon(ctx, "play", W - 44, y + 9, 22, "#fff");
     else if (t.durationSec) {
@@ -310,7 +311,7 @@ function drawMenu(ctx: CanvasRenderingContext2D, s: DisplayState, accent: string
   }
 }
 
-function drawOverlay(ctx: CanvasRenderingContext2D, s: DisplayState, now: number, accent: string, mono: string) {
+function drawOverlay(ctx: CanvasRenderingContext2D, s: DisplayState, now: number, accent: string, mono: string, body: string) {
   const toast = s.toast;
   if (!toast || toast.until < now) return;
   const W = DISPLAY_W;
@@ -328,7 +329,7 @@ function drawOverlay(ctx: CanvasRenderingContext2D, s: DisplayState, now: number
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   if (toast.kind === "volume") {
-    ctx.font = `700 15px ${mono}`;
+    ctx.font = `700 15px ${body}`;
     ctx.fillText(`VOL ${Math.round(s.volume * 100)}`, W / 2, H / 2 - 26);
     const bars = 20;
     const bw = (W - 180) / bars;
@@ -338,10 +339,10 @@ function drawOverlay(ctx: CanvasRenderingContext2D, s: DisplayState, now: number
     }
   } else if (toast.kind === "lock") {
     icon(ctx, "lock", W / 2 - 22, H / 2 - 44, 44, "#fff");
-    ctx.font = `700 16px ${mono}`;
+    ctx.font = `700 16px ${body}`;
     ctx.fillText((toast.text || s.labels.locked).toUpperCase(), W / 2, H / 2 + 26);
   } else {
-    ctx.font = `700 18px ${mono}`;
+    ctx.font = `700 18px ${body}`;
     ctx.fillText((toast.text || "").toUpperCase(), W / 2, H / 2);
   }
   ctx.restore();
