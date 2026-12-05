@@ -37,9 +37,10 @@
    own opacity animates. Animate the tint and the filter itself instead.
    Keep -webkit-backdrop-filter BEFORE backdrop-filter: Lightning CSS merges the two and
    keeps only the last one, and Chrome ignores the prefixed form. */
-.sk-nav::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+/* bottom: -1px runs the glass under the hairline border too, so no sharp 1px strip remains */
+.sk-nav::before { content: ""; position: absolute; inset: 0 0 -1px; z-index: -1; pointer-events: none;
   background-color: transparent; -webkit-backdrop-filter: blur(0) saturate(1); backdrop-filter: blur(0) saturate(1);
-  transition: background-color .25s ease, -webkit-backdrop-filter .25s ease, backdrop-filter .25s ease; }
+  transition: background-color .25s ease, -webkit-backdrop-filter .25s ease, backdrop-filter .25s ease, bottom .3s cubic-bezier(.2,.8,.2,1); }
 .sk-nav[data-scrolled="true"] { border-color: rgba(255,255,255,.08); }
 .sk-nav[data-scrolled="true"]::before { background-color: color-mix(in srgb, var(--sk-background) 62%, transparent);
   -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6); }
@@ -62,8 +63,14 @@
 @media (max-width: 760px) {
   .sk-nav-burger { display: block; }
   .sk-nav-links { position: fixed; inset: var(--nav-h) 0 0; flex-direction: column; align-items: flex-start; justify-content: flex-start;
-    gap: 4px; padding: 28px clamp(20px, 6vw, 34px); background: var(--sk-background);
+    gap: 4px; padding: 28px clamp(20px, 6vw, 34px); background: transparent;
     opacity: 0; visibility: hidden; transform: translateY(-8px); transition: opacity .22s ease, transform .22s ease, visibility 0s .22s; }
+  /* Open menu: the header's glass layer grows to the bottom of the screen, so bar and menu
+     are one seamless dark frosted surface (the menu itself stays transparent). */
+  .sk-nav[data-open="true"] { border-color: transparent; }
+  .sk-nav[data-open="true"]::before { bottom: calc(var(--nav-h) - 100lvh);
+    background-color: color-mix(in srgb, var(--sk-background) 80%, transparent);
+    -webkit-backdrop-filter: blur(26px) saturate(1.5); backdrop-filter: blur(26px) saturate(1.5); }
   .sk-nav[data-open="true"] .sk-nav-links { opacity: 1; visibility: visible; transform: none; transition: opacity .22s ease, transform .22s ease; }
   .sk-nav-links a { font-family: var(--sk-display); font-size: calc(44px * var(--sk-display-scale)); letter-spacing: 0; text-transform: none; color: var(--sk-text); padding: 6px 0; }
   .sk-nav-links a[aria-current="page"]::after { display: none; }
