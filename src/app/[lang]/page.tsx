@@ -7,12 +7,13 @@ import { pageMetadata } from "@/lib/seo";
 import { getSite } from "@/lib/site";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { getHeroQueue, getHomeBlocks, getLabItems, getLatestRelease, getReleases, getVideos, releaseLinks } from "@/lib/music";
+import { getHomeBlocks, getLabItems, getLatestRelease, getReleases, getVideos, releaseLinks } from "@/lib/music";
 import { blockIdOf, isFixedKey, resolveHomeSections, type FixedSectionKey } from "@/lib/home-sections";
 import { formatDate } from "@/lib/i18n";
 import { artistLd, discographyLd, videoLd, websiteLd } from "@/lib/structured-data";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { FitTitle } from "@/components/site/FitTitle";
+import { CoverMorph } from "@/components/site/CoverMorph";
 import { Hero } from "@/components/home/Hero";
 import { Discography } from "@/components/home/Discography";
 import { LabBoard } from "@/components/home/LabBoard";
@@ -40,12 +41,13 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   if (!isLocale(l)) notFound();
   const lang: Locale = l;
   const dict = getDictionary(lang);
-  const [site, queue, latest, releases, videos, lab, blocks] = await Promise.all([
-    getSite(lang), getHeroQueue(lang), getLatestRelease(lang), getReleases(lang), getVideos(lang), getLabItems(lang), getHomeBlocks(lang),
+  const [site, latest, releases, videos, lab, blocks] = await Promise.all([
+    getSite(lang), getLatestRelease(lang), getReleases(lang), getVideos(lang), getLabItems(lang), getHomeBlocks(lang),
   ]);
   const blockById = new Map(blocks.map((b) => [b.id, b]));
   const sections = resolveHomeSections(site.profile?.homeSections, blocks.map((b) => b.id)).filter((s) => s.enabled);
   const now = new Date();
+  const latestShown = !!latest && sections.some((s) => s.key === "latest");
 
   const render: Record<FixedSectionKey, () => React.ReactNode> = {
     latest: () => {
@@ -56,9 +58,11 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       return (
         <section key="latest" id="latest" className="sk-sec sk-latest" style={{ "--acc": latest.accent } as React.CSSProperties} aria-labelledby="h-latest">
           <div className="sk-latest-art">
-            <div className="sk-latest-cover">
-              {latest.coverUrl && <Image src={latest.coverUrl} alt={`${latest.title} – Cover`} fill sizes="(max-width: 860px) 90vw, 460px" />}
-            </div>
+            <CoverMorph slug={latest.slug}>
+              <Link className="sk-latest-cover" href={localePath(lang, `/music/${latest.slug}`)} data-morph aria-label={`${latest.title} – ${dict.release.tracklist}`}>
+                {latest.coverUrl && <Image src={latest.coverUrl} alt={`${latest.title} – Cover`} fill sizes="(max-width: 860px) 90vw, 460px" />}
+              </Link>
+            </CoverMorph>
           </div>
           <div className="sk-latest-body">
             <p className="sk-eyebrow" id="h-latest">{dict.sections.latest} · {dict.types[latest.type]}</p>
@@ -72,7 +76,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             <div className="sk-actions">
               {q[0] && <PlayButton track={q[0]} queue={q} label={dict.release.listen} pauseLabel={dict.player.pause}><span>{dict.release.listen}</span></PlayButton>}
               {upcoming && latest.presaveUrl && <a className="sk-btn sk-btn-primary" href={latest.presaveUrl} target="_blank" rel="noopener noreferrer">{dict.release.presave}</a>}
-              <Link className="sk-btn sk-btn-ghost" href={localePath(lang, `/music/${latest.slug}`)}>{dict.release.tracklist} →</Link>
+              <Link className="sk-btn sk-btn-ghost" href={localePath(lang, `/music/${latest.slug}`)} data-morph>{dict.release.tracklist} →</Link>
             </div>
             <PlatformLinks links={links} label={dict.release.listenOn} compact />
           </div>
@@ -90,6 +94,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             releases={releases.slice(0, 8).map((r) => toSummary(r, lang, dict))}
             filters={(["ALL", "SINGLE", "EP", "ALBUM", "MIXTAPE"] as const).map((k) => ({ key: k, label: dict.types[k] }))}
             playLabel={dict.release.playTrack}
+            morphSkip={latestShown ? latest?.slug : undefined}
           />
         </section>
       ),
@@ -176,7 +181,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     <>
       <JsonLd data={ld} />
       <main>
-        <Hero lang={lang} name={site.name} logoUrl={site.logoUrl} kicker={site.heroKicker} tagline={site.tagline} first={queue[0] ?? null} dict={dict} />
+        <Hero name={site.name} logoUrl={site.logoUrl} kicker={site.heroKicker} tagline={site.tagline} dict={dict} />
         <div id="sk-content" className="sk-wrap sk-home">
           {sections.map((s) => (isFixedKey(s.key) ? render[s.key]() : renderBlock(blockIdOf(s.key) ?? "")))}
           <SiteFooter lang={lang} name={site.name} social={site.social} dict={dict} />

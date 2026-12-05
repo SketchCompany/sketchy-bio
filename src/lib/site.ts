@@ -26,7 +26,16 @@ export const getSite = cache(async (lang: Locale) => {
     topLeft: t("topLeft"),
     topRight: t("topRight"),
     social,
-    logoUrl: p?.logoUrl?.trim() || null,
+    // The bundled logo has a black box behind it; on the site use its transparent cut-out
+    // (scripts/logo-alpha.mjs). Social previews keep the black original (ogImage below).
+    logoUrl: displayLogo(p?.logoUrl?.trim() || null),
     ogImage: p?.ogImageUrl?.trim() || p?.logoUrl?.trim() || "/sketchy-logo.png",
   };
 });
+
+const BUNDLED_LOGO = "/sketchy-logo.png";
+/** Transparent cut-out of the bundled logo (same artwork, no black rectangle). */
+export const LOGO_MARK = "/sketchy-logo-mark.png";
+function displayLogo(url: string | null): string | null {
+  return url === BUNDLED_LOGO ? LOGO_MARK : url;
+}

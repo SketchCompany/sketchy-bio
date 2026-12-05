@@ -3,13 +3,16 @@
 import Image from "next/image";
 import Link from "next/link";
 import { FitTitle } from "@/components/site/FitTitle";
+import { CoverMorph } from "@/components/site/CoverMorph";
 import { useState } from "react";
 import { PlayButton } from "@/components/music/PlayButton";
 import type { ReleaseSummary } from "@/components/music/ReleaseSummary";
 
 /** Filterable cover grid; covers tilt toward the pointer like a record in your hand. */
-export function Discography({ releases, filters, playLabel }: {
+export function Discography({ releases, filters, playLabel, morphSkip }: {
   releases: ReleaseSummary[];
+  /** Slug whose cover morphs from elsewhere on the page (names must be unique). */
+  morphSkip?: string;
   filters: { key: string; label: string }[];
   playLabel: string;
 }) {
@@ -32,7 +35,7 @@ export function Discography({ releases, filters, playLabel }: {
       <ul className="sk-disco">
         {shown.map((r) => (
           <li key={r.slug}>
-            <TiltCard r={r} playLabel={playLabel} />
+            <TiltCard r={r} playLabel={playLabel} morph={r.slug !== morphSkip} />
           </li>
         ))}
       </ul>
@@ -40,7 +43,7 @@ export function Discography({ releases, filters, playLabel }: {
   );
 }
 
-function TiltCard({ r, playLabel }: { r: ReleaseSummary; playLabel: string }) {
+function TiltCard({ r, playLabel, morph }: { r: ReleaseSummary; playLabel: string; morph: boolean }) {
   const [t, setT] = useState({ x: 0, y: 0, on: false });
   return (
     <article
@@ -54,6 +57,7 @@ function TiltCard({ r, playLabel }: { r: ReleaseSummary; playLabel: string }) {
       }}
       onPointerLeave={() => setT({ x: 0, y: 0, on: false })}
     >
+      <CoverMorph slug={r.slug} off={!morph}>
       <div className="sk-rcard-cover">
         {r.coverUrl ? <Image src={r.coverUrl} alt={`${r.title} – Cover`} fill sizes="(max-width: 480px) 46vw, (max-width: 860px) 30vw, 240px" /> : <span className="sk-rcard-ph" aria-hidden="true">{r.title.slice(0, 1)}</span>}
         <span className="sk-rcard-shine" aria-hidden="true" />
@@ -61,7 +65,8 @@ function TiltCard({ r, playLabel }: { r: ReleaseSummary; playLabel: string }) {
           <PlayButton track={r.queue[0]} queue={r.queue} label={`${playLabel}: ${r.title}`} className="sk-rcard-play" size={18} />
         )}
       </div>
-      <FitTitle as="h3" text={r.title} min={11} max={20}><Link href={r.href} className="sk-stretch">{r.title}</Link></FitTitle>
+      </CoverMorph>
+      <FitTitle as="h3" text={r.title} min={11} max={20}><Link href={r.href} className="sk-stretch" data-morph>{r.title}</Link></FitTitle>
       <p className="sk-meta">{r.typeLabel} · {r.year}</p>
     </article>
   );

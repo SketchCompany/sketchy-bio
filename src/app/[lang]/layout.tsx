@@ -3,13 +3,14 @@ import { notFound } from "next/navigation";
 import { fontVars } from "../fonts";
 import { baseSiteMetadata } from "@/lib/seo";
 import { getSite } from "@/lib/site";
-import { themeStyleVars } from "@/lib/theme";
+import { resolveTheme, themeStyleVars } from "@/lib/theme";
 import { isLocale, LOCALES } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { getHeroQueue } from "@/lib/music";
 import { PlayerProvider } from "@/components/player/PlayerProvider";
 import { MiniPlayer } from "@/components/player/MiniPlayer";
 import { SiteNav } from "@/components/site/SiteNav";
+import { PageCurtain } from "@/components/site/PageCurtain";
 import "../globals.css";
 import "../site.css";
 
@@ -35,17 +36,20 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/[la
   if (!isLocale(lang)) notFound();
   const [site, queue] = await Promise.all([getSite(lang), getHeroQueue(lang)]);
   const dict = getDictionary(lang);
+  // Paint the canvas behind the page too, so Mac overscroll / rubber-banding shows black, not white.
+  const canvas = resolveTheme(site.profile?.theme).background;
 
   return (
-    <html lang={lang} suppressHydrationWarning className={`${fontVars} h-full antialiased`}>
+    <html lang={lang} suppressHydrationWarning className={`${fontVars} h-full antialiased sk-root`} style={{ background: canvas, colorScheme: "dark" }}>
       {/* suppressHydrationWarning: browser extensions inject attributes on <body>. */}
-      <body className="min-h-full" suppressHydrationWarning>
+      <body className="min-h-full" style={{ background: canvas }} suppressHydrationWarning>
         <div className="sk-page sk-site" style={themeStyleVars(site.profile?.theme)}>
           <div className="sk-grain" aria-hidden="true" />
           <PlayerProvider queue={queue} artist={site.name}>
             <SiteNav lang={lang} name={site.name} logoUrl={site.logoUrl} dict={dict.nav} />
             {children}
             <MiniPlayer dict={dict.player} />
+            <PageCurtain logoUrl={site.logoUrl || "/sketchy-logo-mark.png"} loadingLabel={dict.hero.loading} />
           </PlayerProvider>
         </div>
       </body>

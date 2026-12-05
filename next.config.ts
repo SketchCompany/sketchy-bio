@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Minimal self-contained server bundle for the Raspberry Pi (small footprint, low RAM).
   output: "standalone",
+  // React <ViewTransition> integration: release covers morph between pages (see CoverMorph).
+  experimental: { viewTransition: true },
   images: {
     // Uploaded media lives under storage/uploads, served at /uploads by a route handler.
     remotePatterns: [{ protocol: "https", hostname: "**" }],

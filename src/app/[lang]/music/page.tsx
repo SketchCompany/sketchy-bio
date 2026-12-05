@@ -37,7 +37,6 @@ export default async function MusicPage({ params }: PageProps<"/[lang]/music">) 
     <main className="sk-wrap sk-subpage">
       <JsonLd data={[discographyLd(releases, site.name, lang), breadcrumbLd([{ name: site.name, path: "/" }, { name: dict.sections.discography, path: "/music" }], lang)]} />
       <header className="sk-page-head">
-        <p className="sk-eyebrow">{site.name}</p>
         <FitTitle as="h1" className="sk-h1" text={dict.sections.discography} min={24} max={69} />
       </header>
       {releases.length ? (

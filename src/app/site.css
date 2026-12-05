@@ -82,12 +82,10 @@
 @media (max-width: 760px) { .sk-hero-logo { width: 125vw; top: 38%; opacity: .45; } }
 .sk-hero-stage { display: grid; place-items: center; width: 100%; transform: translateY(-4svh); }
 .sk-hero-copy { text-align: center; max-width: 720px; }
-.sk-hero-title { font-family: var(--sk-display); font-weight: 400; font-size: calc(clamp(40px, 7vw, 84px) * var(--sk-display-scale)); line-height: .95; margin: var(--sk-stack-gap) 0 0; }
+.sk-hero-title { font-family: var(--sk-display); font-weight: 400; font-size: calc(clamp(52px, 9.5vw, 116px) * var(--sk-display-scale)); line-height: .95; margin: var(--sk-stack-gap) 0 0; }
 .sk-hero-tagline { color: var(--sk-muted); font-size: 16px; margin: var(--sk-stack-gap) auto 0; max-width: 46ch; }
-.sk-hero-now { font-family: var(--sk-body); font-size: 12px; letter-spacing: .08em; color: var(--sk-faint); margin: 12px 0 0; }
-.sk-hero-now span { font-family: var(--sk-body); font-size: 13px; font-weight: 500; color: var(--sk-muted); letter-spacing: normal; }
-.sk-hero-now a { text-decoration: none; border-bottom: 1px solid var(--sk-hair-strong); }
-.sk-hero-now a:hover { color: var(--sk-text); border-color: var(--sk-pink); }
+/* Kicker over the name reads exactly like the tagline below it. */
+.sk-hero-copy .sk-kick { font-size: 16px; font-weight: 400; color: var(--sk-muted); margin: 0; }
 .sk-scrollcue { position: absolute; right: clamp(16px, 4vw, 34px); bottom: 26px; display: flex; flex-direction: column; align-items: center; gap: 10px;
   font-family: var(--sk-body); font-size: 10px; letter-spacing: .3em; text-transform: uppercase; color: var(--sk-faint); text-decoration: none;
   writing-mode: vertical-rl; }
@@ -175,6 +173,8 @@
 .sk-sec { margin-top: clamp(70px, 12vw, 140px); }
 .sk-sec-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 28px;
   padding-bottom: 16px; border-bottom: 1px solid var(--sk-hair); }
+/* Mobile: the long heading would push the "all" link out; put the link on its own line above. */
+@media (max-width: 560px) { .sk-sec-head { flex-direction: column-reverse; align-items: flex-start; gap: 10px; } }
 
 .sk-latest { display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 1fr); gap: clamp(28px, 5vw, 64px); align-items: center; margin-top: clamp(40px, 8vw, 90px); }
 /* Accent glow: centred behind the cover, wide and soft (several stops so it fades out smoothly). */
@@ -188,7 +188,7 @@
   filter: blur(30px); }
 /* Black body and border: no accent fringe at the rotated, rounded edge. */
 .sk-latest-cover, .sk-release-cover { border: 2px solid #000; background: #000; background-clip: padding-box; }
-.sk-latest-cover { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden;
+.sk-latest-cover { display: block; position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden;
   box-shadow: 0 0 0 1px var(--sk-hair); transform: rotate(-1.2deg); transition: transform .5s ease; }
 .sk-latest-cover:hover { transform: rotate(0) scale(1.01); }
 .sk-latest-cover img { object-fit: cover; }
@@ -344,4 +344,65 @@
 @media (prefers-reduced-motion: reduce) {
   .sk-site *, .sk-site *::before, .sk-site *::after { animation: none !important; transition-duration: .01ms !important; }
   .sk-rcard-cover { transform: none !important; }
+}
+
+
+/* ── Page transitions ─────────────────────────────────────────────────────
+   1) Release covers morph between pages (React <ViewTransition>, CoverMorph).
+   2) Every other page change: a curtain with a spinning CD (PageCurtain). */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 200ms; }
+::view-transition-group(.cover-morph) { animation-duration: 560ms; animation-timing-function: cubic-bezier(.2, .85, .25, 1); }
+::view-transition-image-pair(.cover-morph) { animation: sk-morph-blur 560ms both; }
+@keyframes sk-morph-blur { 35% { filter: blur(2px) brightness(1.12); } }
+/* Under the curtain the swap must be instant, or the spinning CD freezes in a snapshot. */
+html.sk-curtain-on::view-transition-group(*),
+html.sk-curtain-on::view-transition-old(*),
+html.sk-curtain-on::view-transition-new(*) { animation: none; }
+
+.sk-curtain { position: fixed; inset: 0; z-index: 1000; pointer-events: none; visibility: hidden; overflow: hidden; }
+.sk-curtain:not([data-phase="idle"]) { visibility: visible; }
+.sk-curtain[data-phase="in"], .sk-curtain[data-phase="hold"] { pointer-events: auto; cursor: progress; }
+.sk-curtain-panel { position: absolute; inset: 0; display: grid; place-items: center; transform: translateX(105%);
+  background:
+    radial-gradient(60% 50% at 50% 50%, color-mix(in srgb, var(--sk-violet, #7b2cbf) 18%, transparent), transparent 70%),
+    var(--sk-background, #000);
+  will-change: transform; }
+/* Glowing leading edge: left while coming in, right while leaving. */
+.sk-curtain-panel::before { content: ""; position: absolute; top: 0; bottom: 0; width: 2px; left: -1px;
+  background: linear-gradient(transparent, var(--sk-pink), transparent);
+  box-shadow: 0 0 24px 4px color-mix(in srgb, var(--sk-pink) 55%, transparent); }
+.sk-curtain[data-phase="out"] .sk-curtain-panel::before { left: auto; right: -1px; }
+.sk-curtain[data-phase="in"] .sk-curtain-panel { animation: sk-curtain-in 420ms cubic-bezier(.7, 0, .2, 1) forwards; }
+.sk-curtain[data-phase="hold"] .sk-curtain-panel { transform: none; }
+.sk-curtain[data-phase="out"] .sk-curtain-panel { animation: sk-curtain-out 520ms cubic-bezier(.7, 0, .2, 1) forwards; }
+@keyframes sk-curtain-in { from { transform: translateX(105%); } to { transform: none; } }
+@keyframes sk-curtain-out { from { transform: none; } to { transform: translateX(-105%); } }
+
+/* The CD: iridescent disc with grooves, the logo printed on the label, a centre hole. */
+.sk-cd { position: relative; width: clamp(120px, 26vmin, 200px); aspect-ratio: 1; border-radius: 50%;
+  filter: drop-shadow(0 24px 50px color-mix(in srgb, var(--sk-pink) 35%, transparent)); }
+.sk-curtain[data-phase="in"] .sk-cd { animation: sk-cd-in 520ms cubic-bezier(.2, .9, .3, 1.15) both; }
+.sk-curtain[data-phase="out"] .sk-cd { animation: sk-cd-out 420ms ease-in both; }
+@keyframes sk-cd-in { from { transform: translateX(28vw) scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes sk-cd-out { to { transform: translateX(-12vw) scale(.92); opacity: 0; } }
+.sk-cd-disc { position: absolute; inset: 0; border-radius: 50%; animation: sk-cd-spin 1.1s linear infinite;
+  background:
+    repeating-radial-gradient(circle, rgba(255, 255, 255, .06) 0 1px, transparent 1px 3px),
+    conic-gradient(from 20deg, #cfd2e0, #8fe3ff, #d9b8ff, #ff9ad9, #ffe3a1, #cfd2e0, #9fd4ff, #e9c8ff, #ffb3e2, #cfd2e0);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35), inset 0 0 0 5px rgba(0, 0, 0, .25); }
+/* Fixed glare on top of the spinning disc sells the 3D. */
+.sk-cd::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: linear-gradient(125deg, transparent 30%, rgba(255, 255, 255, .45) 48%, transparent 62%);
+  mix-blend-mode: soft-light; }
+.sk-cd-label { position: absolute; inset: 27%; border-radius: 50%;
+  background:
+    radial-gradient(circle closest-side, var(--sk-background, #000) 0 21%, rgba(255, 255, 255, .45) 22% 25%, transparent 26%),
+    var(--logo) center / 92% auto no-repeat,
+    radial-gradient(circle, #1d0c2a, #07030b);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .18); }
+@keyframes sk-cd-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-curtain { display: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*), ::view-transition-image-pair(*) { animation: none !important; }
 }
