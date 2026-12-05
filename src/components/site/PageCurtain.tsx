@@ -40,14 +40,16 @@ export function PageCurtain({ logoUrl, loadingLabel }: { logoUrl: string; loadin
   const reveal = () => {
     if (!busy.current) return;
     busy.current = null;
-    // Let the new page paint one frame under the closed curtain, then open.
-    requestAnimationFrame(() => {
+    // Open only once any view transition of the swap is over (it paints above
+    // everything), and after the new page has painted a frame under the curtain.
+    const vt = (document as Document & { activeViewTransition?: { finished: Promise<void> } | null }).activeViewTransition;
+    (vt?.finished ?? Promise.resolve()).catch(() => {}).finally(() => requestAnimationFrame(() => {
       setPhase("out");
       later(() => {
         setPhase("idle");
         document.documentElement.classList.remove("sk-curtain-on");
       }, OUT_MS);
-    });
+    }));
   };
 
   useEffect(() => {

@@ -354,10 +354,14 @@
 ::view-transition-group(.cover-morph) { animation-duration: 560ms; animation-timing-function: cubic-bezier(.2, .85, .25, 1); }
 ::view-transition-image-pair(.cover-morph) { animation: sk-morph-blur 560ms both; }
 @keyframes sk-morph-blur { 35% { filter: blur(2px) brightness(1.12); } }
-/* Under the curtain the swap must be instant, or the spinning CD freezes in a snapshot. */
+/* Under the curtain the swap must be instant: no cover morph (it would paint above the
+   curtain and flash), no frozen CD. !important beats the more specific .cover-morph rules. */
 html.sk-curtain-on::view-transition-group(*),
+html.sk-curtain-on::view-transition-image-pair(*),
 html.sk-curtain-on::view-transition-old(*),
-html.sk-curtain-on::view-transition-new(*) { animation: none; }
+html.sk-curtain-on::view-transition-new(*) { animation: none !important; }
+/* While active, the curtain is its own (topmost) transition layer, so nothing can show above it. */
+.sk-curtain:not([data-phase="idle"]) { view-transition-name: sk-curtain; }
 
 .sk-curtain { position: fixed; inset: 0; z-index: 1000; pointer-events: none; visibility: hidden; overflow: hidden; }
 .sk-curtain:not([data-phase="idle"]) { visibility: visible; }
